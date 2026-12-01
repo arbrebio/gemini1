@@ -90,6 +90,9 @@ export interface SiteTranslations {
   waterName: string;
   waterTitle: string;
   waterBio: string;
+  agroName: string;
+  agroTitle: string;
+  agroBio: string;
   ourValues: string;
   value1Title: string;
   value1Desc: string;
@@ -342,6 +345,9 @@ const FR: SiteTranslations = {
   waterName: "YOUAMBI Kouamé Stéphane",
   waterTitle: "Ingénieur Eau, Assainissement et Aménagements Hydro-Agricoles",
   waterBio: "Au sein du département Irrigation & Gestion de l’eau d’ABA, je conçois et supervise les projets d’irrigation, de drainage et d’assainissement des sites agricoles. Mon objectif : une utilisation efficiente de l’eau et des infrastructures fiables, des études de terrain jusqu’à la mise en service.",
+  agroName: "KOUADIO KPATAKPA PATRICE KOUASSI",
+  agroTitle: "Ingénieur Agronome Senior (plus de 25 ans d’expérience)",
+  agroBio: "Ingénieur agronome senior orienté résultats et fier ancien de l’INP-HB (Institut National Polytechnique Félix Houphouët-Boigny), fort de plus de 25 ans d’expérience de direction au sein des plus grandes entreprises agricoles de Côte d’Ivoire. Il allie avec succès le savoir agronomique traditionnel à l’agriculture de précision moderne, aux équipements agrotechnologiques intelligents et à une gestion des cultures fondée sur les données, afin de maximiser les rendements et la durabilité. Spécialiste reconnu de la conception, de l’ingénierie et du déploiement de serres de nouvelle génération adaptées aux divers environnements tropicaux et microclimatiques.",
   ourValues: "Nos Valeurs",
   value1Title: "Durabilité",
   value1Desc: "Engagés dans des pratiques agricoles respectueuses de l'environnement qui préservent les ressources naturelles pour les générations futures.",
@@ -593,6 +599,9 @@ const ES: SiteTranslations = {
   waterName: "YOUAMBI Kouamé Stéphane",
   waterTitle: "Ingeniero de Agua, Saneamiento y Desarrollo Hidroagrícola",
   waterBio: "En el departamento de Riego y Gestión del Agua de ABA, diseño y superviso proyectos de riego, drenaje y saneamiento para sitios agrícolas. Mi objetivo es un uso eficiente del agua y una infraestructura fiable, desde los estudios de campo hasta la puesta en marcha.",
+  agroName: "KOUADIO KPATAKPA PATRICE KOUASSI",
+  agroTitle: "Ingeniero Agrónomo Sénior (más de 25 años de experiencia)",
+  agroBio: "Ingeniero agrónomo sénior orientado a resultados y orgulloso egresado del INP-HB (Institut National Polytechnique Félix Houphouët-Boigny), con más de 25 años de experiencia de liderazgo en las mayores empresas agrícolas de Côte d’Ivoire. Trayectoria probada uniendo el saber agronómico tradicional con la agricultura de precisión moderna, los equipos agrotecnológicos inteligentes y la gestión de cultivos basada en datos para maximizar el rendimiento y la sostenibilidad. Especialista reconocido en el diseño, la ingeniería y la implantación de invernaderos de nueva generación adaptados a diversos entornos tropicales y microclimáticos.",
   ourValues: "Nuestros Valores",
   value1Title: "Sostenibilidad",
   value1Desc: "Comprometidos con prácticas agrícolas respetuosas con el medio ambiente que preservan los recursos naturales para las generaciones futuras.",
@@ -844,6 +853,9 @@ const AF: SiteTranslations = {
   waterName: "YOUAMBI Kouamé Stéphane",
   waterTitle: "Ingenieur vir Water, Sanitasie en Hidro-landbou-ontwikkeling",
   waterBio: "In ABA se departement Besproeiing en Waterbestuur ontwerp en bestuur ek besproeiings-, dreinerings- en sanitasieprojekte vir landbouterreine. My doel is doeltreffende watergebruik en betroubare infrastruktuur, van veldstudies tot inbedryfstelling.",
+  agroName: "KOUADIO KPATAKPA PATRICE KOUASSI",
+  agroTitle: "Senior Landbou-ingenieur (25+ jaar ondervinding)",
+  agroBio: "Resultaatgedrewe senior landbou-ingenieur en trotse alumnus van INP-HB (Institut National Polytechnique Félix Houphouët-Boigny), met meer as 25 jaar leierskapservaring by Côte d’Ivoire se grootste landbouondernemings. Bewese rekord daarin om tradisionele landboukundige kennis te verbind met moderne presisielandbou, slim landboutegnologie-toerusting en datagedrewe gewasbestuur om opbrengste en volhoubaarheid te maksimeer. Erkende spesialis in die ontwerp, ingenieurswese en ontplooiing van nuwe-generasie kweekhuise wat aangepas is vir uiteenlopende tropiese en mikroklimaat-omgewings.",
   ourValues: "Ons Waardes",
   value1Title: "Volhoubaarheid",
   value1Desc: "Toegewyd aan omgewingsverantwoordelike boerderypraktyke wat natuurlike hulpbronne vir toekomstige geslagte bewaar.",
