@@ -87,9 +87,6 @@ export interface SiteTranslations {
   salesName: string;
   salesTitle: string;
   salesBio: string;
-  waterName: string;
-  waterTitle: string;
-  waterBio: string;
   agroName: string;
   agroTitle: string;
   agroBio: string;
@@ -342,9 +339,6 @@ const FR: SiteTranslations = {
   salesName: "Mariam Ouattara",
   salesTitle: "Responsable Commerciale (MM & ENT)",
   salesBio: "En tant que Responsable Commerciale (MM & ENT) chez Arbre Bio Africa, je pilote le développement commercial et la relation client en identifiant les opportunités d’affaires, en gérant les comptes clés et en proposant des solutions agricoles sur mesure. Mon objectif : bâtir des partenariats solides et accompagner l’essor d’une agriculture moderne, durable et de précision en Côte d’Ivoire et en Afrique de l’Ouest.",
-  waterName: "YOUAMBI Kouamé Stéphane",
-  waterTitle: "Ingénieur Eau, Assainissement et Aménagements Hydro-Agricoles",
-  waterBio: "Au sein du département Irrigation & Gestion de l’eau d’ABA, je conçois et supervise les projets d’irrigation, de drainage et d’assainissement des sites agricoles. Mon objectif : une utilisation efficiente de l’eau et des infrastructures fiables, des études de terrain jusqu’à la mise en service.",
   agroName: "KOUADIO KPATAKPA PATRICE KOUASSI",
   agroTitle: "Ingénieur Agronome Senior (plus de 25 ans d’expérience)",
   agroBio: "Ingénieur agronome senior orienté résultats et fier ancien de l’INP-HB (Institut National Polytechnique Félix Houphouët-Boigny), fort de plus de 25 ans d’expérience de direction au sein des plus grandes entreprises agricoles de Côte d’Ivoire. Il allie avec succès le savoir agronomique traditionnel à l’agriculture de précision moderne, aux équipements agrotechnologiques intelligents et à une gestion des cultures fondée sur les données, afin de maximiser les rendements et la durabilité. Spécialiste reconnu de la conception, de l’ingénierie et du déploiement de serres de nouvelle génération adaptées aux divers environnements tropicaux et microclimatiques.",
@@ -596,9 +590,6 @@ const ES: SiteTranslations = {
   salesName: "Mariam Ouattara",
   salesTitle: "Gerente de Ventas (MM & ENT)",
   salesBio: "Como Gerente de Ventas (MM & ENT) en Arbre Bio Africa, impulso el desarrollo comercial y las relaciones con los clientes identificando oportunidades de negocio, gestionando cuentas clave y ofreciendo soluciones agrícolas a medida. Mi enfoque es construir alianzas sólidas y apoyar el crecimiento de una agricultura moderna, sostenible y de precisión en Côte d’Ivoire y África Occidental.",
-  waterName: "YOUAMBI Kouamé Stéphane",
-  waterTitle: "Ingeniero de Agua, Saneamiento y Desarrollo Hidroagrícola",
-  waterBio: "En el departamento de Riego y Gestión del Agua de ABA, diseño y superviso proyectos de riego, drenaje y saneamiento para sitios agrícolas. Mi objetivo es un uso eficiente del agua y una infraestructura fiable, desde los estudios de campo hasta la puesta en marcha.",
   agroName: "KOUADIO KPATAKPA PATRICE KOUASSI",
   agroTitle: "Ingeniero Agrónomo Sénior (más de 25 años de experiencia)",
   agroBio: "Ingeniero agrónomo sénior orientado a resultados y orgulloso egresado del INP-HB (Institut National Polytechnique Félix Houphouët-Boigny), con más de 25 años de experiencia de liderazgo en las mayores empresas agrícolas de Côte d’Ivoire. Trayectoria probada uniendo el saber agronómico tradicional con la agricultura de precisión moderna, los equipos agrotecnológicos inteligentes y la gestión de cultivos basada en datos para maximizar el rendimiento y la sostenibilidad. Especialista reconocido en el diseño, la ingeniería y la implantación de invernaderos de nueva generación adaptados a diversos entornos tropicales y microclimáticos.",
@@ -850,9 +841,6 @@ const AF: SiteTranslations = {
   salesName: "Mariam Ouattara",
   salesTitle: "Verkoopsbestuurder (MM & ENT)",
   salesBio: "As Verkoopsbestuurder (MM & ENT) by Arbre Bio Africa dryf ek kommersiële ontwikkeling en kliënteverhoudings deur sakegeleenthede te identifiseer, sleutelrekeninge te bestuur en pasgemaakte landbou-oplossings te lewer. My fokus is om sterk vennootskappe te bou en die groei van moderne, volhoubare en presisielandbou regoor Côte d’Ivoire en Wes-Afrika te ondersteun.",
-  waterName: "YOUAMBI Kouamé Stéphane",
-  waterTitle: "Ingenieur vir Water, Sanitasie en Hidro-landbou-ontwikkeling",
-  waterBio: "In ABA se departement Besproeiing en Waterbestuur ontwerp en bestuur ek besproeiings-, dreinerings- en sanitasieprojekte vir landbouterreine. My doel is doeltreffende watergebruik en betroubare infrastruktuur, van veldstudies tot inbedryfstelling.",
   agroName: "KOUADIO KPATAKPA PATRICE KOUASSI",
   agroTitle: "Senior Landbou-ingenieur (25+ jaar ondervinding)",
   agroBio: "Resultaatgedrewe senior landbou-ingenieur en trotse alumnus van INP-HB (Institut National Polytechnique Félix Houphouët-Boigny), met meer as 25 jaar leierskapservaring by Côte d’Ivoire se grootste landbouondernemings. Bewese rekord daarin om tradisionele landboukundige kennis te verbind met moderne presisielandbou, slim landboutegnologie-toerusting en datagedrewe gewasbestuur om opbrengste en volhoubaarheid te maksimeer. Erkende spesialis in die ontwerp, ingenieurswese en ontplooiing van nuwe-generasie kweekhuise wat aangepas is vir uiteenlopende tropiese en mikroklimaat-omgewings.",
