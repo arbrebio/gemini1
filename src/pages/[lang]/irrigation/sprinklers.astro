@@ -2,6 +2,8 @@
 import Layout from '../../../layouts/Layout.astro';
 import OptimizedImage from '../../../components/OptimizedImage.astro';
 import EmojiIcon from '../../../components/EmojiIcon.astro';
+import ProductGrid from '../../../components/ProductGrid.astro';
+import { rainbirdSprinklerGroups } from '../../../data/rainbird';
 import { getAllLangPaths } from "../../../lib/langPaths";
 import type { Language } from "../../../lib/i18n";
 
@@ -11,6 +13,9 @@ const p = `/${lang}`;
 
 const tr: Record<string, Record<string, string>> = {
   en: {
+    rbBadge: "Official Rain Bird Dealer",
+    rbTitle: "Rain Bird Agricultural Sprinklers",
+    rbIntro: "Arbre Bio Africa is an official Rain Bird partner and dealer. Field sprinklers, under-canopy sprinklers, micro-sprinklers and foggers from the Rain Bird agricultural catalogue.",
     layoutTitle: "Irrigation Sprinklers | Arbre Bio Africa",
     layoutDesc: "Discover our range of professional irrigation sprinklers designed for optimal water distribution and crop coverage in various agricultural applications.",
     heroTitle: "Professional Sprinklers",
@@ -49,8 +54,11 @@ const tr: Record<string, Record<string, string>> = {
     btnWhatsapp: "Chat on WhatsApp",
   },
   fr: {
+    rbBadge: "Revendeur officiel Rain Bird",
+    rbTitle: "Asperseurs agricoles Rain Bird",
+    rbIntro: "Arbre Bio Africa est partenaire et revendeur officiel Rain Bird en Côte d'Ivoire. Asperseurs, asperseurs sous frondaison, micro-asperseurs et brumisateurs du catalogue agricole Rain Bird, fournis et installés par nos équipes.",
     layoutTitle: "Asperseurs & Arroseurs Agricoles en Côte d'Ivoire",
-    layoutDesc: "Asperseurs et arroseurs agricoles en Côte d'Ivoire pour l'irrigation par aspersion des cultures, pépinières et plantations. Conseil, fourniture et installation par Arbre Bio Africa.",
+    layoutDesc: "Asperseurs et arroseurs agricoles Rain Bird (revendeur officiel) en Côte d'Ivoire pour l'irrigation par aspersion des cultures, pépinières et plantations. Conseil, fourniture et installation par Arbre Bio Africa.",
     heroTitle: "Asperseurs et Arroseurs Agricoles en Côte d'Ivoire",
     heroSub: "Distribution d'Eau de Précision",
     heroPara: "Solutions d'aspersion avancées pour une irrigation optimale des cultures",
@@ -87,6 +95,9 @@ const tr: Record<string, Record<string, string>> = {
     btnWhatsapp: "Discuter sur WhatsApp",
   },
   es: {
+    rbBadge: "Distribuidor oficial Rain Bird",
+    rbTitle: "Aspersores agrícolas Rain Bird",
+    rbIntro: "Arbre Bio Africa es socio y distribuidor oficial de Rain Bird. Aspersores, aspersores bajo copa, microaspersores y nebulizadores del catálogo agrícola Rain Bird.",
     layoutTitle: "Aspersores de Riego | Arbre Bio Africa",
     layoutDesc: "Descubra nuestra gama de aspersores de riego profesionales diseñados para una distribución óptima del agua en diversas aplicaciones agrícolas.",
     heroTitle: "Aspersores Profesionales",
@@ -125,6 +136,9 @@ const tr: Record<string, Record<string, string>> = {
     btnWhatsapp: "Chat en WhatsApp",
   },
   af: {
+    rbBadge: "Amptelike Rain Bird-handelaar",
+    rbTitle: "Rain Bird-landbousproeiers",
+    rbIntro: "Arbre Bio Africa is 'n amptelike Rain Bird-vennoot en -handelaar. Sproeiers, onder-blaredak-sproeiers, mikrosproeiers en misbespuiters uit die Rain Bird-landboukatalogus.",
     layoutTitle: "Besproeiingsprinklers | Arbre Bio Africa",
     layoutDesc: "Ontdek ons reeks professionele besproeiingsprinklers ontwerp vir optimale waterverspreiding in verskeie landboutoepassings.",
     heroTitle: "Professionele Sprinklers",
@@ -413,6 +427,7 @@ const productsByLang: Record<string, Product[]> = {
   ],
 };
 const products = productsByLang[lang] ?? productsByLang.en;
+const rbGroups = rainbirdSprinklerGroups(lang);
 
 type Cert = { name: string; description: string; icon: string };
 const certsByLang: Record<string, Cert[]> = {
@@ -570,6 +585,21 @@ const certifications = certsByLang[lang] ?? certsByLang.en;
           </div>
         </div>
       ))}
+    </div>
+  </section>
+
+  <!-- Rain Bird sprinklers -->
+  <section id="rain-bird" class="py-20 bg-white border-t">
+    <div class="container mx-auto px-4">
+      <div class="text-center mb-12">
+        <span class="inline-block bg-primary text-white text-sm font-semibold px-4 py-1.5 rounded-full mb-4">{T.rbBadge}</span>
+        <h2 class="text-3xl md:text-4xl font-bold mb-4">{T.rbTitle}</h2>
+        <p class="text-gray-600 max-w-3xl mx-auto">{T.rbIntro}</p>
+      </div>
+      {rbGroups.map((g) => <ProductGrid id={g.id} title={g.title} intro={g.intro} items={g.items} />)}
+      {lang === 'fr' && (
+        <p class="text-center mt-12"><a href="/fr/irrigation/plantations/#aspersion" class="text-primary font-semibold underline">Irrigation des bananeraies, vergers et plantations : voir nos solutions complètes →</a></p>
+      )}
     </div>
   </section>
 

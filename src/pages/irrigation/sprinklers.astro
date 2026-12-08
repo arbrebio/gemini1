@@ -1,6 +1,10 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import OptimizedImage from '../../components/OptimizedImage.astro';
+import ProductGrid from '../../components/ProductGrid.astro';
+import { rainbirdSprinklerGroups } from '../../data/rainbird';
+
+const rbGroups = rainbirdSprinklerGroups('en');
 
 const products = [
   {
@@ -337,6 +341,18 @@ const products = [
           </div>
         </div>
       ))}
+    </div>
+  </section>
+
+  <!-- Rain Bird sprinklers -->
+  <section id="rain-bird" class="py-20 bg-white border-t">
+    <div class="container mx-auto px-4">
+      <div class="text-center mb-12">
+        <span class="inline-block bg-primary text-white text-sm font-semibold px-4 py-1.5 rounded-full mb-4">Official Rain Bird Dealer</span>
+        <h2 class="text-3xl md:text-4xl font-bold mb-4">Rain Bird Agricultural Sprinklers</h2>
+        <p class="text-gray-600 max-w-3xl mx-auto">Arbre Bio Africa is an official Rain Bird partner and dealer. Field sprinklers, under-canopy sprinklers, micro-sprinklers and foggers from the Rain Bird agricultural catalogue.</p>
+      </div>
+      {rbGroups.map((g) => <ProductGrid id={g.id} title={g.title} intro={g.intro} items={g.items} />)}
     </div>
   </section>
 
