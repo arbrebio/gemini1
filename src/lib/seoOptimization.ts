@@ -16,19 +16,16 @@ export interface SEOConfig {
  * Generate optimized meta title
  */
 export function generateMetaTitle(title: string, siteName: string = 'Arbre Bio Africa'): string {
-  if (title.includes(siteName)) {
-    return title;
-  }
-  
-  // Ensure title is under 60 characters for optimal display
-  const maxLength = 60 - siteName.length - 3; // Account for " | " separator
-  // Reserve 3 more chars for the "..." ellipsis itself, or the truncated
-  // title + ellipsis + separator + site name blows past maxLength.
-  const truncatedTitle = title.length > maxLength
-    ? title.substring(0, maxLength - 3).trim() + '...'
-    : title;
-
-  return `${truncatedTitle} | ${siteName}`;
+  // Never cut the page's own words: the keywords at the start of the title
+  // are what ranks ("Serre Agricole en Côte d'Ivoire…"). Only the brand
+  // suffix is shortened or dropped to stay near Google's ~65-char display.
+  const MAX = 65;
+  const shortName = 'Arbre Bio';
+  const t = title.trim();
+  if (t.includes(shortName)) return t;
+  if (`${t} | ${siteName}`.length <= MAX) return `${t} | ${siteName}`;
+  if (`${t} | ${shortName}`.length <= MAX) return `${t} | ${shortName}`;
+  return t;
 }
 
 /**

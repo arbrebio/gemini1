@@ -21,6 +21,10 @@ Disallow: /admin/
 Disallow: /sales-agent/
 Disallow: /terrain/
 Disallow: /*/terrain/
+Disallow: /hr/
+Disallow: /careers/portal/
+Disallow: /*/careers/portal/
+Disallow: /careers/payslip-view/
 
 # Disallow temporary files
 Disallow: /*.tmp

@@ -25,6 +25,8 @@ const menuItems = [
       { name: t("nav.dripSystems"), url: `${prefix}/irrigation/drip-systems/` },
       { name: t("nav.sprinklers"), url: `${prefix}/irrigation/sprinklers/` },
       { name: t("nav.controllers"), url: `${prefix}/irrigation/controllers/` },
+      // French-only landing page (Côte d'Ivoire plantation irrigation)
+      ...(lang === 'fr' ? [{ name: "Irrigation des plantations", url: "/fr/irrigation/plantations/" }] : []),
     ],
   },
   {
@@ -32,6 +34,8 @@ const menuItems = [
     url: `${prefix}/substrates/`,
     submenu: [
       { name: t("nav.growingSolutions"), url: `${prefix}/substrates/growing-solutions/` },
+      // French-only landing page (organic fertilisers & biostimulants)
+      ...(lang === 'fr' ? [{ name: "Engrais bio & biostimulants", url: "/fr/engrais-bio-biostimulants/" }] : []),
     ],
   },
   { name: t("nav.projects"), url: `${prefix}/projects/` },

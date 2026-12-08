@@ -54,6 +54,12 @@
       "source": "/en/:path*",
       "destination": "/:path*",
       "permanent": true
-    }
+    },
+    { "source": "/engrais-bio-biostimulants{/}?", "destination": "/fr/engrais-bio-biostimulants/", "permanent": true },
+    { "source": "/irrigation/plantations{/}?", "destination": "/fr/irrigation/plantations/", "permanent": true },
+    { "source": "/es/engrais-bio-biostimulants{/}?", "destination": "/fr/engrais-bio-biostimulants/", "permanent": true },
+    { "source": "/es/irrigation/plantations{/}?", "destination": "/fr/irrigation/plantations/", "permanent": true },
+    { "source": "/af/engrais-bio-biostimulants{/}?", "destination": "/fr/engrais-bio-biostimulants/", "permanent": true },
+    { "source": "/af/irrigation/plantations{/}?", "destination": "/fr/irrigation/plantations/", "permanent": true }
   ]
 }

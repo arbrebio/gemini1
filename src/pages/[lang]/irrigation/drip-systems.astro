@@ -2,6 +2,8 @@
 import Layout from '../../../layouts/Layout.astro';
 import OptimizedImage from '../../../components/OptimizedImage.astro';
 import EmojiIcon from '../../../components/EmojiIcon.astro';
+import ProductGrid from '../../../components/ProductGrid.astro';
+import { rainbirdDripGroups } from '../../../data/rainbird';
 import { getAllLangPaths } from "../../../lib/langPaths";
 import type { Language } from "../../../lib/i18n";
 
@@ -11,6 +13,10 @@ const p = `/${lang}`;
 
 const tr: Record<string, Record<string, string>> = {
   en: {
+    rbBadge: "Official Rain Bird Dealer",
+    rbTitle: "Rain Bird Drip Irrigation Range",
+    rbIntro: "Arbre Bio Africa is an official Rain Bird partner and dealer. Driplines, drip tape, emitters, fittings and filtration from the Rain Bird agricultural catalogue, supplied and installed by our team.",
+    rbPlantLink: "Large plantations (banana, cocoa, cashew, mango)? See our plantation irrigation solutions",
     layoutTitle: "Drip Irrigation Systems | Arbre Bio Africa",
     layoutDesc: "Precision drip irrigation systems from Netafim and AZUD. Advanced technology for optimal water use and maximum agricultural productivity.",
     heroTitle: "Drip Irrigation Systems",
@@ -41,9 +47,13 @@ const tr: Record<string, Record<string, string>> = {
     btnWhatsapp: "Chat on WhatsApp",
   },
   fr: {
-    layoutTitle: "Systèmes de Goutte-à-Goutte | Arbre Bio Africa",
-    layoutDesc: "Systèmes d'irrigation goutte-à-goutte de précision de Netafim et AZUD. Technologie avancée pour une utilisation optimale de l'eau et une productivité agricole maximale.",
-    heroTitle: "Systèmes d'Irrigation Goutte-à-Goutte",
+    rbBadge: "Revendeur officiel Rain Bird",
+    rbTitle: "Gamme goutte-à-goutte Rain Bird",
+    rbIntro: "Arbre Bio Africa est partenaire et revendeur officiel Rain Bird en Côte d'Ivoire. Gaines, gaines minces pour le maraîchage, goutteurs, raccords et filtration du catalogue agricole Rain Bird, fournis et installés par nos équipes.",
+    rbPlantLink: "Grandes plantations (banane, cacao, anacarde, mangue) ? Découvrez nos solutions d'irrigation des plantations",
+    layoutTitle: "Irrigation Goutte-à-Goutte en Côte d'Ivoire : Kits & Installation",
+    layoutDesc: "Irrigation goutte-à-goutte en Côte d'Ivoire : goutteurs, gaines et kits Rain Bird (revendeur officiel), Netafim et AZUD, installés pour maraîchage, serres et vergers. Jusqu'à 50 % d'eau économisée. Devis gratuit.",
+    heroTitle: "Irrigation Goutte-à-Goutte en Côte d'Ivoire",
     heroSub: "Technologie de Précision pour une Efficacité Maximale de l'Eau",
     btnQuote: "Demander un Devis",
     btnProducts: "Voir les Produits",
@@ -71,6 +81,10 @@ const tr: Record<string, Record<string, string>> = {
     btnWhatsapp: "Discuter sur WhatsApp",
   },
   es: {
+    rbBadge: "Distribuidor oficial Rain Bird",
+    rbTitle: "Gama de riego por goteo Rain Bird",
+    rbIntro: "Arbre Bio Africa es socio y distribuidor oficial de Rain Bird. Líneas de goteo, cintas, goteros, accesorios y filtración del catálogo agrícola Rain Bird.",
+    rbPlantLink: "",
     layoutTitle: "Sistemas de Riego por Goteo | Arbre Bio Africa",
     layoutDesc: "Sistemas de riego por goteo de precisión de Netafim y AZUD. Tecnología avanzada para el uso óptimo del agua y la máxima productividad agrícola.",
     heroTitle: "Sistemas de Riego por Goteo",
@@ -101,6 +115,10 @@ const tr: Record<string, Record<string, string>> = {
     btnWhatsapp: "Chat en WhatsApp",
   },
   af: {
+    rbBadge: "Amptelike Rain Bird-handelaar",
+    rbTitle: "Rain Bird-druppelbesproeiingsreeks",
+    rbIntro: "Arbre Bio Africa is 'n amptelike Rain Bird-vennoot en -handelaar. Druppellyne, druppelband, drupers, toebehore en filtrasie uit die Rain Bird-landboukatalogus.",
+    rbPlantLink: "",
     layoutTitle: "Druppelbesproeiingstelsels | Arbre Bio Africa",
     layoutDesc: "Presisiedruppelbesproeiingstelsels van Netafim en AZUD. Gevorderde tegnologie vir optimale watergebruik en maksimale landbouproduksie.",
     heroTitle: "Druppelbesproeiingstelsels",
@@ -493,6 +511,7 @@ const productsByLang: Record<string, {
   ],
 };
 const products = productsByLang[lang] ?? productsByLang.en;
+const rbGroups = rainbirdDripGroups(lang);
 ---
 
 <Layout
@@ -590,6 +609,21 @@ const products = productsByLang[lang] ?? productsByLang.en;
           </div>
         </div>
       ))}
+    </div>
+  </section>
+
+  <!-- Rain Bird range -->
+  <section id="rain-bird" class="py-20 bg-white border-t">
+    <div class="container mx-auto px-4">
+      <div class="text-center mb-12">
+        <span class="inline-block bg-primary text-white text-sm font-semibold px-4 py-1.5 rounded-full mb-4">{T.rbBadge}</span>
+        <h2 class="text-3xl md:text-4xl font-bold mb-4">{T.rbTitle}</h2>
+        <p class="text-gray-600 max-w-3xl mx-auto">{T.rbIntro}</p>
+      </div>
+      {rbGroups.map((g) => <ProductGrid id={g.id} title={g.title} intro={g.intro} items={g.items} />)}
+      {lang === 'fr' && T.rbPlantLink && (
+        <p class="text-center mt-12"><a href="/fr/irrigation/plantations/" class="text-primary font-semibold underline">{T.rbPlantLink} →</a></p>
+      )}
     </div>
   </section>
 

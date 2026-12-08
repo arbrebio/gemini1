@@ -1,0 +1,280 @@
+---
+/**
+ * French-only landing page: irrigation for agro-industrial plantations in
+ * Côte d'Ivoire (banana, cocoa, cashew, mango, rubber/oil palm nurseries,
+ * pineapple). Other languages redirect here (vercel.json).
+ */
+import Layout from "../../../layouts/Layout.astro";
+import EmojiIcon from '../../../components/EmojiIcon.astro';
+import ProductGrid from '../../../components/ProductGrid.astro';
+import { rainbirdPlantationGroups } from '../../../data/rainbird';
+
+export async function getStaticPaths() { return [{ params: { lang: 'fr' } }]; }
+
+const crops = [
+  {
+    icon: "plant",
+    name: "Irrigation de la banane",
+    desc: "Le bananier consomme beaucoup d'eau et ne supporte pas le stress hydrique : le moindre déficit pendant la saison sèche se paie en poids de régime. Goutte-à-goutte ou micro-aspersion sous frondaison, avec fertigation, pour une production régulière toute l'année.",
+    tech: ["Goutte-à-goutte double rampe", "Micro-aspersion sous frondaison", "Fertigation automatisée"],
+  },
+  {
+    icon: "leaf",
+    name: "Irrigation du cacao",
+    desc: "Pendant la saison sèche et l'harmattan, les jeunes cacaoyers et les vergers en régénération souffrent. Une irrigation d'appoint au goutte-à-goutte sécurise la reprise des plants, réduit la mortalité et soutient la floraison.",
+    tech: ["Goutte-à-goutte d'appoint", "Pépinières de cacao", "Régénération de vergers"],
+  },
+  {
+    icon: "flower",
+    name: "Irrigation de l'anacarde (cajou)",
+    desc: "Dans le nord et le centre (Korhogo, Bondoukou, Bouaké…), la longue saison sèche freine l'installation des jeunes anacardiers. L'irrigation des pépinières et des jeunes vergers accélère l'entrée en production.",
+    tech: ["Pépinières et jeunes vergers", "Goutte-à-goutte par gravité ou pompage", "Systèmes adaptés aux grandes surfaces"],
+  },
+  {
+    icon: "sun",
+    name: "Irrigation de la mangue",
+    desc: "Pour les vergers de mangue du nord (Korhogo, Ferkessédougou, Boundiali), une irrigation bien conduite après la floraison améliore la nouaison, le calibre et la qualité des fruits destinés à l'export.",
+    tech: ["Goutte-à-goutte ou micro-jets", "Pilotage selon le stade", "Qualité export"],
+  },
+  {
+    icon: "coconut",
+    name: "Hévéa, palmier à huile et cocotier",
+    desc: "Les pépinières d'hévéa, de palmier à huile et de cocotier demandent un arrosage régulier et homogène. Aspersion ou goutte-à-goutte selon la densité et la taille des plants.",
+    tech: ["Pépinières à grande échelle", "Aspersion et goutte-à-goutte", "Automatisation"],
+  },
+  {
+    icon: "tractor",
+    name: "Ananas, papaye, agrumes et maraîchage",
+    desc: "Pour les cultures d'exportation et le maraîchage à grande échelle, l'irrigation goutte-à-goutte avec fertigation assure des récoltes planifiées et des calibres homogènes.",
+    tech: ["Goutte-à-goutte et fertigation", "Programmation automatique", "Planification des récoltes"],
+  },
+];
+
+const components = [
+  { icon: "water", title: "Pompage et forage", desc: "Étude de la ressource en eau (forage, rivière, retenue) et dimensionnement de la station de pompage, électrique ou solaire." },
+  { icon: "shield", title: "Filtration", desc: "Filtres à disques, à tamis ou à sable selon la qualité de l'eau, pour protéger les goutteurs et durer dans le temps." },
+  { icon: "flask", title: "Fertigation", desc: "Injection des engrais dans l'eau d'irrigation, avec contrôle EC/pH, pour nourrir la plante au bon moment." },
+  { icon: "chart", title: "Automatisation", desc: "Programmateurs et vannes automatiques pour irriger par secteurs, sans gaspillage et avec moins de main-d'œuvre." },
+];
+
+const steps = [
+  { n: "1", title: "Étude de terrain", desc: "Visite de la plantation, topographie, sol, ressource en eau et besoins des cultures." },
+  { n: "2", title: "Conception", desc: "Plan d'irrigation, choix des équipements (Netafim, AZUD, Rain Bird…) et devis détaillé." },
+  { n: "3", title: "Installation", desc: "Pose du réseau, de la station de pompage et de filtration, mise en service et réglages." },
+  { n: "4", title: "Formation et maintenance", desc: "Formation de vos équipes, suivi agronomique et service après-vente." },
+];
+
+const cropGuide = [
+  { crop: "Banane", products: "Micro-asperseurs Micro Bird™ Jet, asperseurs LFX™ 600 et LF™ sous frondaison, ou gaines A Tape / GritX™ en double rampe" },
+  { crop: "Cacao", products: "Gaines GritX™ Smart Spacing ou goutteurs Nein EPC sur tube PE ; bubblers Gaza BPC pour les jeunes plants" },
+  { crop: "Anacarde (cajou)", products: "Bubblers Gaza BPC / BUF ou goutteurs Nein EPC et Eden PC au pied de l'arbre" },
+  { crop: "Mangue et agrumes", products: "Bubblers Gaza, goutteurs Nein EPC, micro-asperseurs Micro Bird™ Jet ou asperseurs LFX™ 300" },
+  { crop: "Hévéa, palmier, cocotier", products: "Bubblers Gaza BPC, goutteurs autorégulants, micro-brumisateurs Micro-Quick™ en pépinière" },
+  { crop: "Ananas, canne, maïs", products: "Gaines A Tape, Miniline ou GritX™ SDI enterrée" },
+];
+
+const faq = [
+  {
+    q: "Quel système d'irrigation choisir pour une plantation en Côte d'Ivoire ?",
+    a: "Cela dépend de la culture, de la surface, du sol et de l'eau disponible. Le goutte-à-goutte est le plus économe en eau et convient à la banane, au cacao, à l'anacarde, à la mangue et au maraîchage. La micro-aspersion et l'aspersion conviennent aux bananeraies et aux pépinières. Arbre Bio Africa réalise une étude de terrain pour recommander le système le plus rentable.",
+  },
+  {
+    q: "L'irrigation du cacao est-elle rentable ?",
+    a: "Une irrigation d'appoint pendant la saison sèche réduit la mortalité des jeunes plants, accélère l'entrée en production et limite les pertes de récolte liées à la sécheresse. Sa rentabilité dépend de la densité, de l'âge du verger et du coût de l'eau ; nous la chiffrons lors de l'étude.",
+  },
+  {
+    q: "Installez-vous des systèmes d'irrigation sur de grandes surfaces ?",
+    a: "Oui. Nous concevons et installons des systèmes d'irrigation pour les exploitations agro-industrielles, coopératives et plantations de plusieurs hectares, avec station de pompage, filtration, fertigation et automatisation par secteurs.",
+  },
+  {
+    q: "Quels équipements Rain Bird proposez-vous pour les plantations ?",
+    a: "Arbre Bio Africa est partenaire et revendeur officiel Rain Bird. Nous fournissons et installons les gaines GritX (dont GritX SDI et CS pour l'irrigation enterrée), les gaines A Tape et Miniline, les bubblers Gaza, les goutteurs autorégulants, les asperseurs LF, LFX et 2045-PJ, les micro-asperseurs Micro Bird Jet, les hydrocyclones P20, les filtres automatiques HDF, les vannes de régulation, les ventouses et les programmateurs ESP-LX avec pilotage à distance IQ4.",
+  },
+  {
+    q: "Peut-on irriguer avec l'énergie solaire ?",
+    a: "Oui, le pompage solaire est une bonne solution pour les sites éloignés du réseau électrique. Nous dimensionnons la pompe et les panneaux selon le débit nécessaire et la profondeur de l'eau.",
+  },
+  {
+    q: "Intervenez-vous dans toute la Côte d'Ivoire ?",
+    a: "Oui, depuis Abidjan, nos équipes interviennent dans tout le pays : sud et ouest pour la banane, le cacao et l'hévéa, centre et nord pour l'anacarde et la mangue. Contactez-nous au +225 05 00 55 25 25.",
+  },
+];
+
+const scriptOpen = '<' + 'script type="application/ld+json">';
+const scriptClose = '<' + '/script>';
+const jsonLd = scriptOpen + JSON.stringify([
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": faq.map(i => ({ "@type": "Question", "name": i.q, "acceptedAnswer": { "@type": "Answer", "text": i.a } })),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "name": "Irrigation des plantations agro-industrielles en Côte d'Ivoire",
+    "serviceType": "Conception et installation de systèmes d'irrigation agricole",
+    "provider": { "@id": "https://www.arbrebio.com/#organization" },
+    "areaServed": { "@type": "Country", "name": "Côte d'Ivoire" },
+    "url": "https://www.arbrebio.com/fr/irrigation/plantations/",
+    "inLanguage": "fr",
+    "hasOfferCatalog": {
+      "@type": "OfferCatalog",
+      "name": "Équipements d'irrigation Rain Bird pour plantations",
+      "itemListElement": rainbirdPlantationGroups.map(g => ({
+        "@type": "OfferCatalog",
+        "name": g.title,
+        "itemListElement": g.items.map(i => ({ "@type": "Offer", "itemOffered": { "@type": "Product", "name": `Rain Bird ${i.name}`, "brand": { "@type": "Brand", "name": "Rain Bird" }, "description": i.desc } })),
+      })),
+    },
+  },
+]) + scriptClose;
+---
+<Layout
+  title="Irrigation des Plantations en Côte d'Ivoire : Banane, Cacao, Cajou"
+  description="Irrigation agro-industrielle en Côte d'Ivoire : goutte-à-goutte, micro-aspersion et fertigation pour banane, cacao, anacarde, mangue, hévéa et palmier. Étude et installation."
+  keywords={["irrigation plantation Côte d'Ivoire", "irrigation banane", "irrigation cacao", "irrigation anacarde", "irrigation mangue", "irrigation industrielle Côte d'Ivoire", "Rain Bird Côte d'Ivoire"]}
+  frenchOnly
+>
+
+  <section class="relative bg-gradient-to-br from-blue-900 via-teal-800 to-emerald-700 text-white py-20 px-4">
+    <div class="max-w-6xl mx-auto text-center">
+      <p class="text-teal-200 font-semibold text-sm uppercase tracking-widest mb-4">Irrigation agro-industrielle</p>
+      <h1 class="text-4xl md:text-5xl font-bold mb-6 leading-tight">Irrigation des Plantations en Côte d'Ivoire : Banane, Cacao, Anacarde, Mangue</h1>
+      <p class="text-xl text-teal-100 max-w-3xl mx-auto mb-8">
+        Sécurisez vos récoltes face à la saison sèche. Partenaire et revendeur officiel Rain Bird, Arbre Bio Africa conçoit et installe des systèmes d'irrigation goutte-à-goutte,
+        de micro-aspersion et de fertigation pour les plantations et les exploitations agro-industrielles de toute la Côte d'Ivoire.
+      </p>
+      <div class="flex flex-wrap gap-4 justify-center">
+        <a href="/fr/contact/" class="bg-emerald-500 hover:bg-emerald-400 text-white font-bold py-3 px-8 rounded-lg transition-colors">Demander une étude gratuite</a>
+        <a href="#rain-bird" class="bg-white text-blue-900 hover:bg-teal-50 font-bold py-3 px-8 rounded-lg transition-colors">Voir les équipements Rain Bird</a>
+        <a href="/fr/irrigation/drip-systems/" class="border-2 border-white text-white hover:bg-white hover:text-blue-900 font-bold py-3 px-8 rounded-lg transition-colors">Irrigation goutte-à-goutte</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-16 px-4 bg-white">
+    <div class="max-w-4xl mx-auto">
+      <h2 class="text-3xl font-bold text-green-900 mb-6">Pourquoi irriguer vos plantations ?</h2>
+      <p class="text-gray-700 mb-4 leading-relaxed">
+        Même dans les zones les plus arrosées de Côte d'Ivoire, la saison sèche et l'harmattan créent chaque année un déficit en eau
+        au moment où les cultures en ont le plus besoin : floraison, nouaison, grossissement des fruits, installation des jeunes plants.
+        Dans le centre et le nord, la saison sèche est encore plus longue.
+      </p>
+      <p class="text-gray-700 leading-relaxed">
+        Une irrigation bien conçue régularise la production, réduit la mortalité des jeunes plants, améliore le calibre et la qualité
+        pour l'export, et permet d'apporter les engrais directement aux racines grâce à la fertigation. Le goutte-à-goutte apporte
+        l'eau là où la plante en a besoin, avec beaucoup moins de pertes que l'irrigation gravitaire.
+      </p>
+    </div>
+  </section>
+
+  <section class="py-16 px-4 bg-gray-50">
+    <div class="max-w-6xl mx-auto">
+      <h2 class="text-3xl font-bold text-green-900 text-center mb-4">Solutions d'irrigation par culture</h2>
+      <p class="text-center text-gray-600 max-w-3xl mx-auto mb-12">Chaque culture a ses besoins en eau ; nous adaptons le système à la vôtre.</p>
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {crops.map(c => (
+          <div class="bg-white rounded-2xl shadow-sm p-6">
+            <div class="mb-3"><EmojiIcon id={c.icon} size="2rem" /></div>
+            <h3 class="text-xl font-bold text-green-900 mb-2">{c.name}</h3>
+            <p class="text-gray-600 text-sm mb-4">{c.desc}</p>
+            <ul class="text-xs text-gray-500 space-y-1">
+              {c.tech.map(t => <li>✓ {t}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="py-16 px-4 bg-white">
+    <div class="max-w-6xl mx-auto">
+      <h2 class="text-3xl font-bold text-green-900 text-center mb-12">Un système complet, de la source à la plante</h2>
+      <div class="grid md:grid-cols-4 gap-6">
+        {components.map(c => (
+          <div class="bg-green-50 rounded-2xl p-6">
+            <div class="mb-3"><EmojiIcon id={c.icon} size="2rem" /></div>
+            <h3 class="font-bold text-green-900 mb-2">{c.title}</h3>
+            <p class="text-gray-600 text-sm">{c.desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="rain-bird" class="py-16 px-4 bg-white border-t">
+    <div class="max-w-7xl mx-auto">
+      <div class="text-center mb-12">
+        <p class="text-teal-700 font-semibold text-sm uppercase tracking-widest mb-3">Partenaire et revendeur officiel Rain Bird</p>
+        <h2 class="text-3xl md:text-4xl font-bold text-green-900 mb-4">Équipements Rain Bird pour l'irrigation des plantations</h2>
+        <p class="text-gray-600 max-w-3xl mx-auto">
+          De la station de tête jusqu'au pied de chaque arbre, nous installons le matériel agricole Rain Bird adapté aux grandes surfaces :
+          gaines robustes, bubblers, asperseurs, filtration automatique, vannes de régulation et programmateurs pilotables à distance.
+        </p>
+      </div>
+
+      <div class="bg-teal-50 rounded-2xl p-6 mb-14">
+        <h3 class="text-xl font-bold text-green-900 mb-4">Quel équipement pour quelle culture ?</h3>
+        <dl class="grid md:grid-cols-2 gap-x-8 gap-y-3 text-sm">
+          {cropGuide.map(c => (
+            <div class="flex gap-3"><dt class="font-bold text-teal-800 min-w-[9rem]">{c.crop}</dt><dd class="text-gray-700">{c.products}</dd></div>
+          ))}
+        </dl>
+      </div>
+
+      {rainbirdPlantationGroups.map(g => <ProductGrid id={g.id} title={g.title} intro={g.intro} items={g.items} />)}
+      <p class="text-center text-sm text-gray-500 mt-10">
+        Caractéristiques issues du catalogue agricole Rain Bird 2026-2027. Pour le maraîchage et les petites surfaces, voir notre
+        <a href="/fr/irrigation/drip-systems/#rain-bird" class="text-emerald-700 font-semibold underline">gamme goutte-à-goutte Rain Bird</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="py-16 px-4 bg-gray-50">
+    <div class="max-w-6xl mx-auto">
+      <h2 class="text-3xl font-bold text-green-900 text-center mb-12">Notre méthode</h2>
+      <div class="grid md:grid-cols-4 gap-6">
+        {steps.map(s => (
+          <div class="bg-white rounded-2xl p-6 shadow-sm">
+            <div class="w-10 h-10 rounded-full bg-teal-600 text-white font-bold flex items-center justify-center mb-4">{s.n}</div>
+            <h3 class="font-bold text-green-900 mb-2">{s.title}</h3>
+            <p class="text-gray-600 text-sm">{s.desc}</p>
+          </div>
+        ))}
+      </div>
+      <p class="text-center text-gray-700 mt-10">
+        Voir aussi : <a href="/fr/irrigation/drip-systems/" class="text-emerald-700 font-semibold underline">goutte-à-goutte</a>,
+        <a href="/fr/irrigation/sprinklers/" class="text-emerald-700 font-semibold underline">asperseurs</a>,
+        <a href="/fr/irrigation/controllers/" class="text-emerald-700 font-semibold underline">programmateurs</a> et
+        <a href="/fr/engrais-bio-biostimulants/" class="text-emerald-700 font-semibold underline">engrais bio et biostimulants</a> pour la fertigation.
+      </p>
+    </div>
+  </section>
+
+  <section class="py-16 px-4 bg-white">
+    <div class="max-w-4xl mx-auto">
+      <h2 class="text-3xl font-bold text-green-900 text-center mb-12">Questions fréquentes sur l'irrigation des plantations</h2>
+      <div class="space-y-6">
+        {faq.map(item => (
+          <div class="bg-gray-50 rounded-xl p-6">
+            <h3 class="font-bold text-green-900 text-lg mb-3">{item.q}</h3>
+            <p class="text-gray-700 leading-relaxed">{item.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="py-16 px-4 bg-green-900 text-white">
+    <div class="max-w-4xl mx-auto text-center">
+      <h2 class="text-3xl font-bold mb-4">Un projet d'irrigation pour votre plantation ?</h2>
+      <p class="text-emerald-200 text-lg mb-8 max-w-2xl mx-auto">Nos ingénieurs se déplacent pour étudier votre site et vous proposer la solution la plus rentable.</p>
+      <div class="flex flex-wrap gap-4 justify-center">
+        <a href="/fr/contact/" class="bg-emerald-500 hover:bg-emerald-400 text-white font-bold py-3 px-8 rounded-lg transition-colors">Demander une étude</a>
+        <a href="https://wa.me/2250500552525" target="_blank" rel="noopener noreferrer" class="bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-3 px-8 rounded-lg transition-colors">WhatsApp : +225 05 00 55 25 25</a>
+      </div>
+    </div>
+  </section>
+
+  <Fragment set:html={jsonLd} />
+</Layout>
