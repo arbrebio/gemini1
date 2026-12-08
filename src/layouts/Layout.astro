@@ -5,6 +5,7 @@ import { SEO } from 'astro-seo';
 import { useTranslations, defaultLang } from '../lib/i18n';
 import { generateMetaTitle, generateMetaDescription, generateCanonicalUrl, generateBreadcrumbSchema } from '../lib/seoOptimization';
 import { getImageEntry, getWebPSrcSet } from '../lib/imageOptimization';
+import { getLocalizedSeo } from '../lib/localizedSeo';
 import '../styles/liquid-glass.css';
 
 interface Props {
@@ -40,8 +41,10 @@ const t = useTranslations(lang);
 const lp = lang && lang !== 'en' ? `/${lang}` : '';
 
 // Optimize meta content
-const optimizedTitle = generateMetaTitle(title);
-const optimizedDescription = generateMetaDescription(description, lang);
+// ES/AF commercial pages get search-optimised meta from a central map.
+const localizedSeo = getLocalizedSeo(lang, Astro.url.pathname);
+const optimizedTitle = generateMetaTitle(localizedSeo?.title ?? title);
+const optimizedDescription = generateMetaDescription(localizedSeo?.description ?? description, lang);
 const canonicalURL = generateCanonicalUrl(Astro.url.pathname, Astro.site?.toString() || 'https://www.arbrebio.com');
 
 // Generate structured data
