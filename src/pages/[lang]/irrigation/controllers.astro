@@ -2,6 +2,8 @@
 import Layout from '../../../layouts/Layout.astro';
 import OptimizedImage from '../../../components/OptimizedImage.astro';
 import EmojiIcon from '../../../components/EmojiIcon.astro';
+import ProductGrid from '../../../components/ProductGrid.astro';
+import { rainbirdControllerGroups } from '../../../data/rainbird';
 import { getAllLangPaths } from "../../../lib/langPaths";
 import type { Language } from "../../../lib/i18n";
 
@@ -11,6 +13,9 @@ const p = `/${lang}`;
 
 const tr: Record<string, Record<string, string>> = {
   en: {
+    rbBadge: "Official Rain Bird Dealer",
+    rbTitle: "Rain Bird Agricultural Controllers",
+    rbIntro: "For farms and plantations, Arbre Bio Africa supplies and installs Rain Bird agricultural controllers (official partner and dealer): ESP-LX modular and two-wire controllers, IQ4 central control and controller-operated valves.",
     layoutTitle: "Irrigation Controllers | Arbre Bio Africa",
     layoutDesc: "Advanced irrigation control systems from Rain Bird. Smart automation for optimal water management in agricultural and commercial applications.",
     heroTitle: "Precision Irrigation Controllers",
@@ -42,8 +47,11 @@ const tr: Record<string, Record<string, string>> = {
     btnWhatsapp: "Chat on WhatsApp",
   },
   fr: {
-    layoutTitle: "Programmateur d'Irrigation Automatique en Côte d'Ivoire",
-    layoutDesc: "Programmateurs et contrôleurs d'irrigation Rain Bird en Côte d'Ivoire : automatisez l'arrosage goutte-à-goutte et l'aspersion de votre exploitation. Installation et formation.",
+    rbBadge: "Revendeur officiel Rain Bird",
+    rbTitle: "Programmateurs agricoles Rain Bird",
+    rbIntro: "Pour les exploitations et les plantations, Arbre Bio Africa, partenaire et revendeur officiel Rain Bird en Côte d'Ivoire, fournit et installe les programmateurs agricoles Rain Bird : ESP-LX modulaires et 2 fils, pilotage à distance IQ4 et électrovannes commandées.",
+    layoutTitle: "Programmateur d'Irrigation Rain Bird en Côte d'Ivoire",
+    layoutDesc: "Programmateurs d'irrigation Rain Bird en Côte d'Ivoire : ESP-LX, pilotage à distance IQ4 et électrovannes pour automatiser goutte-à-goutte et aspersion.",
     heroTitle: "Programmateurs d'Irrigation Automatique en Côte d'Ivoire",
     heroSub: "Automatisation Intelligente pour une Gestion Optimale de l'Eau",
     btnQuote: "Demander un Devis",
@@ -73,6 +81,9 @@ const tr: Record<string, Record<string, string>> = {
     btnWhatsapp: "Discuter sur WhatsApp",
   },
   es: {
+    rbBadge: "Distribuidor oficial Rain Bird",
+    rbTitle: "Programadores agrícolas Rain Bird",
+    rbIntro: "Para fincas y plantaciones, Arbre Bio Africa, socio y distribuidor oficial de Rain Bird, suministra e instala programadores ESP-LX, control central IQ4 y válvulas solenoides.",
     layoutTitle: "Controladores de Riego | Arbre Bio Africa",
     layoutDesc: "Sistemas de control de riego avanzados de Rain Bird. Automatización inteligente para una gestión óptima del agua en aplicaciones agrícolas y comerciales.",
     heroTitle: "Controladores de Riego de Precisión",
@@ -104,6 +115,9 @@ const tr: Record<string, Record<string, string>> = {
     btnWhatsapp: "Chat en WhatsApp",
   },
   af: {
+    rbBadge: "Amptelike Rain Bird-handelaar",
+    rbTitle: "Rain Bird-landboubeheerders",
+    rbIntro: "Vir plase en plantasies verskaf en installeer Arbre Bio Africa, amptelike Rain Bird-vennoot en -handelaar, ESP-LX-beheerders, IQ4-sentrale beheer en solenoïedkleppe.",
     layoutTitle: "Besproeiingsbeheerders | Arbre Bio Africa",
     layoutDesc: "Gevorderde besproeiingbeheerstelsels van Rain Bird. Intelligente outomatisering vir optimale waterbestuur in landbou- en kommersiële toepassings.",
     heroTitle: "Presisiebesproeiingsbeheerders",
@@ -249,6 +263,8 @@ const certDescriptions: Record<string, string[]> = {
   af: ["Waterbesparing gesertifiseer", "Vervaardiger kwaliteitsbestuur", "Wi-Fi-versoenbaarheidssertifikaat"],
 };
 const certDesc = certDescriptions[lang] ?? certDescriptions.en;
+
+const rbGroups = rainbirdControllerGroups(lang);
 
 const products = [
   {
@@ -473,6 +489,21 @@ const qualityCertifications = [
           </div>
         </div>
       ))}
+    </div>
+  </section>
+
+  <!-- Rain Bird agricultural controllers -->
+  <section id="rain-bird" class="py-20 bg-white border-t">
+    <div class="container mx-auto px-4">
+      <div class="text-center mb-12">
+        <span class="inline-block bg-primary text-white text-sm font-semibold px-4 py-1.5 rounded-full mb-4">{T.rbBadge}</span>
+        <h2 class="text-3xl md:text-4xl font-bold mb-4">{T.rbTitle}</h2>
+        <p class="text-gray-600 max-w-3xl mx-auto">{T.rbIntro}</p>
+      </div>
+      {rbGroups.map((g) => <ProductGrid id={g.id} title={g.title} intro={g.intro} items={g.items} />)}
+      {lang === 'fr' && (
+        <p class="text-center mt-12"><a href="/fr/irrigation/plantations/#automatisation" class="text-primary font-semibold underline">Automatisation de l'irrigation des plantations : voir nos solutions complètes →</a></p>
+      )}
     </div>
   </section>
 
