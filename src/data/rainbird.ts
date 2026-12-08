@@ -214,3 +214,19 @@ export const rainbirdPlantationGroups: ProductGroup[] = [
     ['Automatisation et pilotage à distance', "Programmateurs Rain Bird et logiciel IQ4 pour piloter plusieurs centaines de secteurs depuis votre bureau ou votre téléphone."],
     ['', ''], ['lxme2', 'lxivm', 'iq4']),
 ];
+
+/** Sprinklers page: field sprinklers, under-canopy sprinklers, micro-sprinklers & foggers. */
+export const rainbirdSprinklerGroups = (lang: Lang): ProductGroup[] => [
+  group('rb-asperseurs', lang,
+    ['Asperseurs agricoles', "Asperseurs robustes pour la couverture complète des parcelles, les bananeraies et le refroidissement des cultures."],
+    ['Field sprinklers', 'Rugged sprinklers for full-coverage irrigation, bananas and crop cooling.'],
+    ['lf', 'pj2045']),
+  group('rb-sous-frondaison', lang,
+    ['Asperseurs sous frondaison', "Trajectoire basse pour irriguer sous les arbres sans mouiller le feuillage : vergers, bananeraies, agrumes."],
+    ['Under-canopy sprinklers', 'Low trajectory to irrigate under trees without wetting the foliage: orchards, bananas, citrus.'],
+    ['lfx300', 'lfx600']),
+  group('rb-micro-aspersion', lang,
+    ['Micro-aspersion et brumisation', "Micro-asperseurs pour arbres fruitiers et brumisateurs pour serres et pépinières."],
+    ['Micro-sprinklers and foggers', 'Micro-sprinklers for fruit trees and foggers for greenhouses and nurseries.'],
+    ['microJet', 'microSpray']),
+];
