@@ -84,7 +84,7 @@ const jsonLdData = scriptOpen + JSON.stringify({
 }) + scriptClose;
 ---
 
-<Layout title={({'fr':'Agriculture de Précision en Afrique | Arbre Bio Africa','en':'Precision Agriculture in Africa | Arbre Bio Africa','es':'Agricultura de Precisión en África | Arbre Bio Africa','af':'Presisieboerdery in Afrika | Arbre Bio Africa'} as Record<string,string>)[lang] || 'Precision Agriculture in Africa | Arbre Bio Africa'} description={T.heroSubtitle} image="/images/content/Aab6e6c.jpg">
+<Layout title={({'fr':"Serres, Irrigation & Engrais Bio en Côte d'Ivoire | Arbre Bio",'en':'Precision Agriculture in Africa | Arbre Bio Africa','es':'Agricultura de Precisión en África | Arbre Bio Africa','af':'Presisieboerdery in Afrika | Arbre Bio Africa'} as Record<string,string>)[lang] || 'Precision Agriculture in Africa | Arbre Bio Africa'} description={lang === 'fr' ? "Arbre Bio Africa, Abidjan : construction de serres agricoles, irrigation goutte-à-goutte, fibre de coco, engrais bio et biostimulants en Côte d'Ivoire. Devis gratuit." : T.heroSubtitle} image="/images/content/Aab6e6c.jpg">
 
   <!-- Hero Section -->
   <section class="relative h-screen flex items-center justify-center overflow-hidden" aria-label="Hero section">
@@ -136,7 +136,7 @@ const jsonLdData = scriptOpen + JSON.stringify({
   <!-- Stats Section -->
   <section class="py-20 bg-primary text-white" aria-labelledby="stats-heading">
     <div class="container mx-auto px-4">
-      <h2 id="stats-heading" class="sr-only">Our Impact Statistics</h2>
+      <h2 id="stats-heading" class="sr-only">{lang === 'fr' ? 'Nos chiffres clés' : 'Our Impact Statistics'}</h2>
       <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-center">
         <div role="group"><div class="text-4xl font-bold mb-2">10x</div><p class="text-gray-300">{T.yieldIncrease}</p></div>
         <div role="group"><div class="text-4xl font-bold mb-2">60%</div><p class="text-gray-300">{T.waterSavings}</p></div>

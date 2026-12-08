@@ -35,14 +35,27 @@ export default defineConfig({
         !page.includes('/api/') &&
         !page.includes('/admin/') &&
         !page.includes('/sales-agent/') &&
-        !page.includes('/terrain/'),
+        !page.includes('/terrain/') &&
+        !page.includes('/hr/') &&
+        !page.includes('/careers/portal') &&
+        !page.includes('/careers/payslip-view') &&
+        !page.includes('/careers/apply'),
       changefreq: 'weekly',
       lastmod: new Date(),
       serialize: (item) => {
+        // The server 308-redirects every URL without a trailing slash, so
+        // list the final URL (what the canonical tag says) in the sitemap.
+        if (!item.url.endsWith('/')) item.url += '/';
+        // Pages built for the Côte d'Ivoire French market get top priority.
+        if (/\/fr\/(greenhouses|irrigation|substrates|engrais-bio-biostimulants)\//.test(item.url)) {
+          item.priority = 0.9;
+          item.changefreq = 'weekly';
+          return item;
+        }
         if (item.url.includes('/blog/')) {
           item.changefreq = 'monthly';
           item.priority = 0.7;
-        } else if (item.url === '/' || item.url.endsWith('/')) {
+        } else if (/^https:\/\/www\.arbrebio\.com\/((fr|es|af)\/)?$/.test(item.url)) {
           item.priority = 1.0;
           item.changefreq = 'daily';
         } else {

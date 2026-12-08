@@ -294,7 +294,7 @@ const FR: SiteTranslations = {
   navControllers: "Contrôleurs",
   navGrowingSolutions: "Solutions de Culture",
 
-  heroTitle: "Transformer l'Agriculture Africaine par l'Agriculture de Précision",
+  heroTitle: "Serres, Irrigation et Intrants Bio pour l'Agriculture en Côte d'Ivoire",
   heroSubtitle: "Augmentez vos rendements jusqu'à 10 fois avec notre technologie agricole moderne",
   ourServices: "Nos Services",
   servicesSubtitle: "Solutions agricoles complètes conçues pour les conditions africaines",
@@ -476,7 +476,7 @@ const FR: SiteTranslations = {
   waterTreatmentDesc: "Solutions complètes de traitement de l'eau garantissant que la qualité de l'eau d'irrigation répond aux exigences des cultures. Nos systèmes éliminent les contaminants, préviennent le colmatage et maintiennent l'efficacité du système.",
   caseStudy: "Étude de Cas",
 
-  subHeroTitle: "Solutions de Culture Premium",
+  subHeroTitle: "Fibre de Coco et Tourbe de Coco en Côte d'Ivoire",
   subHeroSub: "Pour l'Agriculture Professionnelle",
   subTagline: "Conçues pour un rendement maximal et une croissance durable",
   qualityAssured: "Qualité Assurée",
