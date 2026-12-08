@@ -6,6 +6,7 @@ import { useTranslations, defaultLang } from '../lib/i18n';
 import { generateMetaTitle, generateMetaDescription, generateCanonicalUrl, generateBreadcrumbSchema } from '../lib/seoOptimization';
 import { getImageEntry, getWebPSrcSet } from '../lib/imageOptimization';
 import { getLocalizedSeo } from '../lib/localizedSeo';
+import { HREFLANG_REGIONS, OG_LOCALE } from '../lib/geoTargets';
 import '../styles/liquid-glass.css';
 
 interface Props {
@@ -77,7 +78,13 @@ const jsonLdOrg = scriptOpen + JSON.stringify({
     { "@type": "Country", "name": "Côte d'Ivoire" },
     { "@type": "Country", "name": "Senegal" },
     { "@type": "Country", "name": "Ghana" },
-    { "@type": "Country", "name": "Burkina Faso" }
+    { "@type": "Country", "name": "Burkina Faso" },
+    { "@type": "Country", "name": "Mali" },
+    { "@type": "Country", "name": "Guinea" },
+    { "@type": "Country", "name": "Togo" },
+    { "@type": "Country", "name": "Benin" },
+    { "@type": "Country", "name": "Niger" },
+    { "@type": "Country", "name": "South Africa" }
   ],
   "hasOfferCatalog": {
     "@type": "OfferCatalog",
@@ -222,7 +229,7 @@ const jsonLdWebsite = scriptOpen + JSON.stringify({
         },
         optional: {
           siteName: "Arbre Bio Africa",
-          locale: ({'en':'en_US','fr':'fr_FR','es':'es_ES','af':'af_ZA'} as Record<string,string>)[lang] || 'en_US',
+          locale: OG_LOCALE[lang] || 'en_US',
           ...(author && { author }),
           ...(publishedTime && { publishedTime }),
           ...(modifiedTime && { modifiedTime })
@@ -293,20 +300,22 @@ const jsonLdWebsite = scriptOpen + JSON.stringify({
       const afUrl  = base + '/af' + (path === '/' ? '/' : path);
       if (frenchOnly) return (<>
         <link rel="alternate" hreflang="fr" href={frUrl} />
-        <link rel="alternate" hreflang="fr-CI" href={frUrl} />
+        {HREFLANG_REGIONS.fr.map((h) => <link rel="alternate" hreflang={h} href={frUrl} />)}
         <link rel="alternate" hreflang="x-default" href={frUrl} />
       </>);
       return (<>
+        {/* Each language targets its own markets (see src/lib/geoTargets.ts):
+            fr → Côte d'Ivoire, francophone West Africa, other French-speaking
+            countries; en → English-speaking countries; es → Spain and
+            Spanish-speaking countries; af → South Africa. */}
         <link rel="alternate" hreflang="en" href={enUrl} />
+        {HREFLANG_REGIONS.en.map((h) => <link rel="alternate" hreflang={h} href={enUrl} />)}
         <link rel="alternate" hreflang="fr" href={frUrl} />
-        {/* Region-specific French for the francophone West African markets we serve.
-            Helps Google serve the /fr pages to Côte d'Ivoire and neighbours. */}
-        <link rel="alternate" hreflang="fr-CI" href={frUrl} />
-        <link rel="alternate" hreflang="fr-SN" href={frUrl} />
-        <link rel="alternate" hreflang="fr-ML" href={frUrl} />
-        <link rel="alternate" hreflang="fr-BF" href={frUrl} />
+        {HREFLANG_REGIONS.fr.map((h) => <link rel="alternate" hreflang={h} href={frUrl} />)}
         <link rel="alternate" hreflang="es" href={esUrl} />
+        {HREFLANG_REGIONS.es.map((h) => <link rel="alternate" hreflang={h} href={esUrl} />)}
         <link rel="alternate" hreflang="af" href={afUrl} />
+        {HREFLANG_REGIONS.af.map((h) => <link rel="alternate" hreflang={h} href={afUrl} />)}
         <link rel="alternate" hreflang="x-default" href={enUrl} />
       </>);
     })()}

@@ -13,3 +13,18 @@ describe('getLocalizedSeo', () => {
     expect(getLocalizedSeo('es', '/es/privacy/')).toBeUndefined();
   });
 });
+
+import { HREFLANG_REGIONS } from '../geoTargets';
+describe('HREFLANG_REGIONS', () => {
+  it('targets the intended primary market per language', () => {
+    expect(HREFLANG_REGIONS.fr[0]).toBe('fr-CI');
+    expect(HREFLANG_REGIONS.af).toContain('af-ZA');
+    expect(HREFLANG_REGIONS.es).toContain('es-ES');
+    expect(HREFLANG_REGIONS.en).toEqual(expect.arrayContaining(['en-US', 'en-GB']));
+  });
+  it('uses valid hreflang codes only', () => {
+    const all = Object.values(HREFLANG_REGIONS).flat();
+    for (const h of all) expect(h).toMatch(/^[a-z]{2}-([A-Z]{2}|419)$/);
+    expect(new Set(all).size).toBe(all.length);
+  });
+});
