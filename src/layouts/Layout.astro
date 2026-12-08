@@ -42,7 +42,7 @@ const t = useTranslations(lang);
 const lp = lang && lang !== 'en' ? `/${lang}` : '';
 
 // Optimize meta content
-// ES/AF commercial pages get search-optimised meta from a central map.
+// EN/ES/AF commercial pages get search-optimised meta from a central map.
 const localizedSeo = getLocalizedSeo(lang, Astro.url.pathname);
 const optimizedTitle = generateMetaTitle(localizedSeo?.title ?? title);
 const optimizedDescription = generateMetaDescription(localizedSeo?.description ?? description, lang);
@@ -84,7 +84,8 @@ const jsonLdOrg = scriptOpen + JSON.stringify({
     { "@type": "Country", "name": "Togo" },
     { "@type": "Country", "name": "Benin" },
     { "@type": "Country", "name": "Niger" },
-    { "@type": "Country", "name": "South Africa" }
+    { "@type": "Country", "name": "South Africa" },
+    { "@type": "Country", "name": "Spain" }
   ],
   "hasOfferCatalog": {
     "@type": "OfferCatalog",

@@ -1,5 +1,5 @@
-// Search-optimised <title> and meta description for the Spanish and
-// Afrikaans versions of the main commercial pages. Keyed by language, then by
+// Search-optimised <title> and meta description for the English, Spanish
+// and Afrikaans versions of the main commercial pages. Keyed by language, then by
 // the path without the language prefix (no trailing slash; '' = home).
 // Layout.astro uses these instead of the page's own title/description when a
 // match exists, so the visible page text is left untouched.
@@ -8,6 +8,25 @@
 // descriptions <= 160 characters so Google shows them in full.
 
 type Meta = { title: string; description: string };
+
+const en: Record<string, Meta> = {
+  '': { title: 'Greenhouses, Drip Irrigation & Coco Peat Supplier', description: 'Greenhouse construction, Rain Bird drip irrigation, coco peat substrates, organic fertilisers and biostimulants for commercial growers and agribusinesses.' },
+  'about': { title: 'About Us: Agronomists & Precision Farming Experts', description: 'Agronomy engineers specialising in greenhouses, Rain Bird irrigation, coco coir substrates and Hortalan organic inputs for professional growers.' },
+  'company': { title: 'Precision Agriculture Company | Arbre Bio Africa', description: 'Arbre Bio Africa designs and installs greenhouses, irrigation systems and coco peat growing solutions for farms and agribusinesses across Africa and beyond.' },
+  'contact': { title: 'Contact Us for a Free Quote | Arbre Bio Africa', description: 'Get a free quote for your greenhouse, drip irrigation, coco peat or organic fertiliser project. Fast reply on WhatsApp +225 05 00 55 25 25.' },
+  'solutions': { title: 'Precision Farming Solutions for Commercial Growers', description: 'Greenhouses, drip and sprinkler irrigation, fertigation, coco peat substrates and organic crop nutrition: complete solutions for commercial growers.' },
+  'projects': { title: 'Greenhouse & Irrigation Projects | Arbre Bio Africa', description: 'Explore Arbre Bio Africa projects: greenhouses, drip irrigation networks and fully equipped plantations for growers and agribusinesses.' },
+  'success-stories': { title: 'Greenhouse & Irrigation Success Stories | Arbre Bio', description: 'Real results from growers using Arbre Bio Africa greenhouses, drip irrigation and coco peat substrates to raise yields and save water.' },
+  'greenhouses': { title: 'Commercial Greenhouse Construction & Installation', description: 'Commercial greenhouse construction: tunnel, multi-span and high-tech greenhouses, turnkey design and installation for hot and humid climates.' },
+  'greenhouses/high-tech': { title: 'High-Tech Climate-Controlled Greenhouses', description: 'Tunnel, multi-span, net and high-tech greenhouses with climate control, engineered for heat, humidity and strong winds. Manufacturing and installation.' },
+  'greenhouses/accessories': { title: 'Greenhouse Accessories: Film, Insect Net & Profiles', description: 'Greenhouse accessories: UV-stabilised film, insect netting, profiles, fixings and growing equipment. Supply and installation by Arbre Bio Africa.' },
+  'irrigation': { title: 'Agricultural Irrigation Systems: Drip & Sprinkler', description: 'Agricultural irrigation design and installation: drip, sprinkler and fertigation from Rain Bird, Netafim and AZUD for vegetables, orchards and plantations.' },
+  'irrigation/drip-systems': { title: 'Drip Irrigation Systems: Dripline, Tape & Emitters', description: 'Drip irrigation from Rain Bird, Netafim and AZUD: driplines, drip tape, emitters, fittings and filters for vegetables, greenhouses and orchards. Free quote.' },
+  'irrigation/sprinklers': { title: 'Rain Bird Agricultural Sprinklers & Micro-Sprinklers', description: 'Rain Bird agricultural sprinklers: impact, under-canopy and micro-sprinklers plus foggers for orchards, bananas, nurseries and greenhouses.' },
+  'irrigation/controllers': { title: 'Rain Bird Irrigation Controllers & Remote Control', description: 'Rain Bird irrigation controllers: ESP-TM2, ST8 WiFi, ESP-LX farm controllers, IQ4 remote management and solenoid valves to automate irrigation.' },
+  'substrates': { title: 'Coco Peat, Coco Coir & Growing Media Supplier', description: 'Coco peat, coco coir and growing media for nurseries, greenhouses and hydroponics. Grow bags, blocks and substrates supplied by Arbre Bio Africa.' },
+  'substrates/growing-solutions': { title: 'Coco Peat Grow Bags & Hydroponic Substrates', description: 'Premium coco peat grow bags, blocks and substrates for hydroponic and soilless growing of tomatoes, peppers, cucumbers and strawberries.' },
+};
 
 const es: Record<string, Meta> = {
   '': { title: 'Invernaderos, Riego por Goteo y Fibra de Coco', description: 'Invernaderos agrícolas, riego por goteo Rain Bird, fibra de coco, fertilizantes orgánicos y bioestimulantes para agricultores en España y Latinoamérica.' },
@@ -47,7 +66,7 @@ const af: Record<string, Meta> = {
   'substrates/growing-solutions': { title: 'Kokosveen-groeimedia vir Grondlose Verbouing', description: 'Groeisakke, blokke en premium kokosveen vir hidroponiese en grondlose verbouing in Suid-Afrika: tamaties, soetrissies, komkommers en aarbeie.' },
 };
 
-const MAP: Record<string, Record<string, Meta>> = { es, af };
+const MAP: Record<string, Record<string, Meta>> = { en, es, af };
 
 /** Localized SEO meta for a page, or undefined when the page keeps its own. */
 export function getLocalizedSeo(lang: string, pathname: string): Meta | undefined {

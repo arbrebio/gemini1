@@ -7,9 +7,10 @@ describe('getLocalizedSeo', () => {
     expect(getLocalizedSeo('es', '/es/irrigation/drip-systems/')?.title).toContain('Riego por Goteo');
     expect(getLocalizedSeo('af', '/af/irrigation/controllers')?.title).toContain('Rain Bird');
   });
-  it('leaves other languages and unmapped pages alone', () => {
+  it('maps English root pages and leaves French and unmapped pages alone', () => {
     expect(getLocalizedSeo('fr', '/fr/irrigation/')).toBeUndefined();
-    expect(getLocalizedSeo('en', '/irrigation/')).toBeUndefined();
+    expect(getLocalizedSeo('en', '/irrigation/drip-systems/')?.title).toContain('Drip Irrigation');
+    expect(getLocalizedSeo('en', '/')?.title).toContain('Greenhouses');
     expect(getLocalizedSeo('es', '/es/privacy/')).toBeUndefined();
   });
 });
