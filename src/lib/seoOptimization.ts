@@ -55,11 +55,15 @@ export function generateMetaDescription(description: string, lang: string = 'en'
     return text;
   }
 
-  // Truncate at word boundary
-  const truncated = text.substring(0, maxLength);
-  const lastSpace = truncated.lastIndexOf(' ');
+  // Prefer ending on a whole sentence so search snippets don't end mid-phrase.
+  const window = text.substring(0, maxLength);
+  const sentenceEnd = Math.max(window.lastIndexOf('. '), window.lastIndexOf('! '), window.lastIndexOf('? '));
+  if (sentenceEnd >= 100) return window.substring(0, sentenceEnd + 1);
 
-  return truncated.substring(0, lastSpace) + '...';
+  // Otherwise truncate at a word boundary, dropping dangling punctuation.
+  const truncated = text.substring(0, maxLength - 1);
+  const lastSpace = truncated.lastIndexOf(' ');
+  return truncated.substring(0, lastSpace).replace(/[\s,;:–-]+$/, '') + '…';
 }
 
 /**
