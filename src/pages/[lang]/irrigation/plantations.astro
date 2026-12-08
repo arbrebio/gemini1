@@ -6,6 +6,8 @@
  */
 import Layout from "../../../layouts/Layout.astro";
 import EmojiIcon from '../../../components/EmojiIcon.astro';
+import ProductGrid from '../../../components/ProductGrid.astro';
+import { rainbirdPlantationGroups } from '../../../data/rainbird';
 
 export async function getStaticPaths() { return [{ params: { lang: 'fr' } }]; }
 
@@ -62,6 +64,15 @@ const steps = [
   { n: "4", title: "Formation et maintenance", desc: "Formation de vos équipes, suivi agronomique et service après-vente." },
 ];
 
+const cropGuide = [
+  { crop: "Banane", products: "Micro-asperseurs Micro Bird™ Jet, asperseurs LFX™ 600 et LF™ sous frondaison, ou gaines A Tape / GritX™ en double rampe" },
+  { crop: "Cacao", products: "Gaines GritX™ Smart Spacing ou goutteurs Nein EPC sur tube PE ; bubblers Gaza BPC pour les jeunes plants" },
+  { crop: "Anacarde (cajou)", products: "Bubblers Gaza BPC / BUF ou goutteurs Nein EPC et Eden PC au pied de l'arbre" },
+  { crop: "Mangue et agrumes", products: "Bubblers Gaza, goutteurs Nein EPC, micro-asperseurs Micro Bird™ Jet ou asperseurs LFX™ 300" },
+  { crop: "Hévéa, palmier, cocotier", products: "Bubblers Gaza BPC, goutteurs autorégulants, micro-brumisateurs Micro-Quick™ en pépinière" },
+  { crop: "Ananas, canne, maïs", products: "Gaines A Tape, Miniline ou GritX™ SDI enterrée" },
+];
+
 const faq = [
   {
     q: "Quel système d'irrigation choisir pour une plantation en Côte d'Ivoire ?",
@@ -74,6 +85,10 @@ const faq = [
   {
     q: "Installez-vous des systèmes d'irrigation sur de grandes surfaces ?",
     a: "Oui. Nous concevons et installons des systèmes d'irrigation pour les exploitations agro-industrielles, coopératives et plantations de plusieurs hectares, avec station de pompage, filtration, fertigation et automatisation par secteurs.",
+  },
+  {
+    q: "Quels équipements Rain Bird proposez-vous pour les plantations ?",
+    a: "Arbre Bio Africa est partenaire et revendeur officiel Rain Bird. Nous fournissons et installons les gaines GritX (dont GritX SDI et CS pour l'irrigation enterrée), les gaines A Tape et Miniline, les bubblers Gaza, les goutteurs autorégulants, les asperseurs LF, LFX et 2045-PJ, les micro-asperseurs Micro Bird Jet, les hydrocyclones P20, les filtres automatiques HDF, les vannes de régulation, les ventouses et les programmateurs ESP-LX avec pilotage à distance IQ4.",
   },
   {
     q: "Peut-on irriguer avec l'énergie solaire ?",
@@ -102,13 +117,22 @@ const jsonLd = scriptOpen + JSON.stringify([
     "areaServed": { "@type": "Country", "name": "Côte d'Ivoire" },
     "url": "https://www.arbrebio.com/fr/irrigation/plantations/",
     "inLanguage": "fr",
+    "hasOfferCatalog": {
+      "@type": "OfferCatalog",
+      "name": "Équipements d'irrigation Rain Bird pour plantations",
+      "itemListElement": rainbirdPlantationGroups.map(g => ({
+        "@type": "OfferCatalog",
+        "name": g.title,
+        "itemListElement": g.items.map(i => ({ "@type": "Offer", "itemOffered": { "@type": "Product", "name": `Rain Bird ${i.name}`, "brand": { "@type": "Brand", "name": "Rain Bird" }, "description": i.desc } })),
+      })),
+    },
   },
 ]) + scriptClose;
 ---
 <Layout
   title="Irrigation des Plantations en Côte d'Ivoire : Banane, Cacao, Cajou"
   description="Irrigation agro-industrielle en Côte d'Ivoire : goutte-à-goutte, micro-aspersion et fertigation pour banane, cacao, anacarde, mangue, hévéa et palmier. Étude et installation."
-  keywords={["irrigation plantation Côte d'Ivoire", "irrigation banane", "irrigation cacao", "irrigation anacarde", "irrigation mangue", "irrigation industrielle Côte d'Ivoire"]}
+  keywords={["irrigation plantation Côte d'Ivoire", "irrigation banane", "irrigation cacao", "irrigation anacarde", "irrigation mangue", "irrigation industrielle Côte d'Ivoire", "Rain Bird Côte d'Ivoire"]}
   frenchOnly
 >
 
@@ -117,11 +141,12 @@ const jsonLd = scriptOpen + JSON.stringify([
       <p class="text-teal-200 font-semibold text-sm uppercase tracking-widest mb-4">Irrigation agro-industrielle</p>
       <h1 class="text-4xl md:text-5xl font-bold mb-6 leading-tight">Irrigation des Plantations en Côte d'Ivoire : Banane, Cacao, Anacarde, Mangue</h1>
       <p class="text-xl text-teal-100 max-w-3xl mx-auto mb-8">
-        Sécurisez vos récoltes face à la saison sèche. Arbre Bio Africa conçoit et installe des systèmes d'irrigation goutte-à-goutte,
+        Sécurisez vos récoltes face à la saison sèche. Partenaire et revendeur officiel Rain Bird, Arbre Bio Africa conçoit et installe des systèmes d'irrigation goutte-à-goutte,
         de micro-aspersion et de fertigation pour les plantations et les exploitations agro-industrielles de toute la Côte d'Ivoire.
       </p>
       <div class="flex flex-wrap gap-4 justify-center">
         <a href="/fr/contact/" class="bg-emerald-500 hover:bg-emerald-400 text-white font-bold py-3 px-8 rounded-lg transition-colors">Demander une étude gratuite</a>
+        <a href="#rain-bird" class="bg-white text-blue-900 hover:bg-teal-50 font-bold py-3 px-8 rounded-lg transition-colors">Voir les équipements Rain Bird</a>
         <a href="/fr/irrigation/drip-systems/" class="border-2 border-white text-white hover:bg-white hover:text-blue-900 font-bold py-3 px-8 rounded-lg transition-colors">Irrigation goutte-à-goutte</a>
       </div>
     </div>
@@ -174,6 +199,34 @@ const jsonLd = scriptOpen + JSON.stringify([
           </div>
         ))}
       </div>
+    </div>
+  </section>
+
+  <section id="rain-bird" class="py-16 px-4 bg-white border-t">
+    <div class="max-w-7xl mx-auto">
+      <div class="text-center mb-12">
+        <p class="text-teal-700 font-semibold text-sm uppercase tracking-widest mb-3">Partenaire et revendeur officiel Rain Bird</p>
+        <h2 class="text-3xl md:text-4xl font-bold text-green-900 mb-4">Équipements Rain Bird pour l'irrigation des plantations</h2>
+        <p class="text-gray-600 max-w-3xl mx-auto">
+          De la station de tête jusqu'au pied de chaque arbre, nous installons le matériel agricole Rain Bird adapté aux grandes surfaces :
+          gaines robustes, bubblers, asperseurs, filtration automatique, vannes de régulation et programmateurs pilotables à distance.
+        </p>
+      </div>
+
+      <div class="bg-teal-50 rounded-2xl p-6 mb-14">
+        <h3 class="text-xl font-bold text-green-900 mb-4">Quel équipement pour quelle culture ?</h3>
+        <dl class="grid md:grid-cols-2 gap-x-8 gap-y-3 text-sm">
+          {cropGuide.map(c => (
+            <div class="flex gap-3"><dt class="font-bold text-teal-800 min-w-[9rem]">{c.crop}</dt><dd class="text-gray-700">{c.products}</dd></div>
+          ))}
+        </dl>
+      </div>
+
+      {rainbirdPlantationGroups.map(g => <ProductGrid id={g.id} title={g.title} intro={g.intro} items={g.items} />)}
+      <p class="text-center text-sm text-gray-500 mt-10">
+        Caractéristiques issues du catalogue agricole Rain Bird 2026-2027. Pour le maraîchage et les petites surfaces, voir notre
+        <a href="/fr/irrigation/drip-systems/#rain-bird" class="text-emerald-700 font-semibold underline">gamme goutte-à-goutte Rain Bird</a>.
+      </p>
     </div>
   </section>
 

@@ -7,47 +7,10 @@
  */
 import Layout from "../../layouts/Layout.astro";
 import EmojiIcon from '../../components/EmojiIcon.astro';
+import ProductGrid from '../../components/ProductGrid.astro';
+import { hortalanGroups, hortalanProductCount } from '../../data/hortalan';
 
 export async function getStaticPaths() { return [{ params: { lang: 'fr' } }]; }
-
-const categories = [
-  {
-    icon: "leaf",
-    title: "Engrais organiques et compost",
-    desc: "Fumures organiques, composts et engrais d'origine naturelle pour reconstituer la matière organique des sols ivoiriens, souvent appauvris par des années de culture et le lessivage des pluies.",
-    uses: ["Fumure de fond avant plantation", "Remontée de la matière organique", "Maraîchage, vergers et cultures pérennes"],
-  },
-  {
-    icon: "plant",
-    title: "Engrais organo-minéraux",
-    desc: "Formules qui combinent matière organique et éléments nutritifs (N-P-K) pour nourrir la plante rapidement tout en améliorant durablement la fertilité du sol.",
-    uses: ["Entretien des plantations", "Cacao, anacarde, banane, hévéa", "Programme de fertilisation raisonnée"],
-  },
-  {
-    icon: "flask",
-    title: "Biostimulants",
-    desc: "Extraits d'algues, acides humiques et fulviques, acides aminés : les biostimulants renforcent l'enracinement, la tolérance au stress (sécheresse, chaleur, repiquage) et l'assimilation des engrais.",
-    uses: ["Reprise après repiquage", "Floraison et nouaison", "Stress hydrique en saison sèche"],
-  },
-  {
-    icon: "water",
-    title: "Engrais foliaires et oligo-éléments",
-    desc: "Apports ciblés de bore, zinc, magnésium, calcium ou fer par pulvérisation foliaire ou en fertigation, pour corriger rapidement une carence visible sur la culture.",
-    uses: ["Correction de carences", "Fertigation goutte-à-goutte", "Cultures sous serre et hors-sol"],
-  },
-  {
-    icon: "earth",
-    title: "Amendements et vie du sol",
-    desc: "Amendements organiques et produits qui stimulent la vie microbienne du sol, pour une meilleure structure, une meilleure rétention d'eau et des racines plus actives.",
-    uses: ["Sols sableux ou compactés", "Pépinières et jeunes plants", "Conversion vers l'agriculture biologique"],
-  },
-  {
-    icon: "chart",
-    title: "Solutions pour la fertigation",
-    desc: "Engrais solubles et programmes de fertigation pilotés par EC/pH, combinés à nos systèmes d'irrigation goutte-à-goutte, pour nourrir la plante au bon moment et sans gaspillage.",
-    uses: ["Serres et maraîchage intensif", "Bananeraies et vergers irrigués", "Culture sur fibre de coco"],
-  },
-];
 
 const crops = [
   { emoji: "leaf", name: "Cacao", detail: "Vigueur des cacaoyers, régénération des vergers âgés" },
@@ -70,7 +33,11 @@ const steps = [
 const faq = [
   {
     q: "Où acheter des engrais bio et des biostimulants en Côte d'Ivoire ?",
-    a: "Arbre Bio Africa fournit des engrais organiques, des engrais organo-minéraux, des biostimulants et des engrais foliaires depuis Abidjan, pour les producteurs de toute la Côte d'Ivoire. Contactez-nous par téléphone ou WhatsApp au +225 05 00 55 25 25 pour connaître les produits disponibles, les conditionnements et les prix.",
+    a: "Arbre Bio Africa, partenaire officiel de Hortalan, fournit la gamme Natura Line (biostimulants, engrais organiques, correcteurs de carences et protection naturelle) depuis Abidjan, pour les producteurs de toute la Côte d'Ivoire. Contactez-nous par téléphone ou WhatsApp au +225 05 00 55 25 25 pour connaître les produits disponibles, les conditionnements et les prix.",
+  },
+  {
+    q: "Quels biostimulants Hortalan choisir pour mes cultures ?",
+    a: "Pour l'enracinement et la reprise des jeunes plants : NEOZEN (extrait d'algue Ascophyllum nodosum). Pour relancer la croissance après un stress : HORTIGRO TOP ou AMINOVERDE (acides aminés). Pour la qualité et le calibre des fruits : K MAX (potassium) et CALCIO STAR (calcium). Pour reconstituer la matière organique du sol : FERTIORGAN et FUMICAR. Nos agronomes établissent le programme selon la culture et le stade.",
   },
   {
     q: "Quelle est la différence entre un engrais bio et un biostimulant ?",
@@ -101,19 +68,28 @@ const jsonLd = scriptOpen + JSON.stringify([
   {
     "@context": "https://schema.org",
     "@type": "Service",
-    "name": "Vente d'engrais bio, fertilisants et biostimulants en Côte d'Ivoire",
+    "name": "Vente d'engrais bio, fertilisants et biostimulants Hortalan Natura Line en Côte d'Ivoire",
     "serviceType": "Fourniture d'intrants agricoles biologiques et conseil en fertilisation",
     "provider": { "@id": "https://www.arbrebio.com/#organization" },
     "areaServed": { "@type": "Country", "name": "Côte d'Ivoire" },
     "url": "https://www.arbrebio.com/fr/engrais-bio-biostimulants/",
     "inLanguage": "fr",
+    "hasOfferCatalog": {
+      "@type": "OfferCatalog",
+      "name": "Gamme Hortalan Natura Line",
+      "itemListElement": hortalanGroups.map(g => ({
+        "@type": "OfferCatalog",
+        "name": g.title,
+        "itemListElement": g.items.map(i => ({ "@type": "Offer", "itemOffered": { "@type": "Product", "name": `${i.name} (Hortalan Natura Line)`, "brand": { "@type": "Brand", "name": "Hortalan" }, "description": i.desc } })),
+      })),
+    },
   },
 ]) + scriptClose;
 ---
 <Layout
   title="Engrais Bio & Biostimulants en Côte d'Ivoire"
   description="Engrais bio, engrais organiques, biostimulants et fertilisants en Côte d'Ivoire pour cacao, anacarde, banane, mangue et maraîchage. Conseil agronomique et livraison depuis Abidjan."
-  keywords={["engrais bio Côte d'Ivoire", "engrais organique Côte d'Ivoire", "biostimulant Côte d'Ivoire", "fertilisant bio Abidjan", "agriculture biologique Côte d'Ivoire"]}
+  keywords={["engrais bio Côte d'Ivoire", "Hortalan Côte d'Ivoire", "Natura Line", "engrais organique Côte d'Ivoire", "biostimulant Côte d'Ivoire", "fertilisant bio Abidjan", "agriculture biologique Côte d'Ivoire"]}
   frenchOnly
 >
 
@@ -122,10 +98,11 @@ const jsonLd = scriptOpen + JSON.stringify([
       <p class="text-emerald-300 font-semibold text-sm uppercase tracking-widest mb-4">Intrants agricoles biologiques</p>
       <h1 class="text-4xl md:text-5xl font-bold mb-6 leading-tight">Engrais Bio, Fertilisants Organiques et Biostimulants en Côte d'Ivoire</h1>
       <p class="text-xl text-emerald-100 max-w-3xl mx-auto mb-8">
-        Nourrissez vos cultures et vos sols durablement. Arbre Bio Africa fournit et conseille engrais organiques, biostimulants et
-        fertilisants pour le cacao, l'anacarde, la banane, la mangue, le maraîchage et les cultures sous serre, partout en Côte d'Ivoire.
+        Nourrissez vos cultures et vos sols durablement. Partenaire officiel de Hortalan, Arbre Bio Africa fournit et conseille les engrais organiques, biostimulants et
+        fertilisants de la gamme Natura Line pour le cacao, l'anacarde, la banane, la mangue, le maraîchage et les cultures sous serre, partout en Côte d'Ivoire.
       </p>
       <div class="flex flex-wrap gap-4 justify-center">
+        <a href="#gamme-hortalan" class="bg-white text-green-900 hover:bg-emerald-50 font-bold py-3 px-8 rounded-lg transition-colors">Voir les produits</a>
         <a href="/fr/contact/" class="bg-emerald-500 hover:bg-emerald-400 text-white font-bold py-3 px-8 rounded-lg transition-colors">Demander un devis</a>
         <a href="https://wa.me/2250500552525" target="_blank" rel="noopener noreferrer" class="bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-3 px-8 rounded-lg transition-colors">Commander sur WhatsApp</a>
       </div>
@@ -152,23 +129,21 @@ const jsonLd = scriptOpen + JSON.stringify([
     </div>
   </section>
 
-  <section class="py-16 px-4 bg-gray-50">
-    <div class="max-w-6xl mx-auto">
-      <h2 class="text-3xl font-bold text-green-900 text-center mb-4">Nos engrais bio, fertilisants et biostimulants</h2>
-      <p class="text-center text-gray-600 max-w-3xl mx-auto mb-12">Des solutions pour chaque besoin, de la préparation du sol à la récolte.</p>
-      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {categories.map(c => (
-          <div class="bg-white rounded-2xl shadow-sm p-6">
-            <div class="mb-3"><EmojiIcon id={c.icon} size="2rem" /></div>
-            <h3 class="text-xl font-bold text-green-900 mb-2">{c.title}</h3>
-            <p class="text-gray-600 text-sm mb-4">{c.desc}</p>
-            <ul class="text-xs text-gray-500 space-y-1">
-              {c.uses.map(u => <li>✓ {u}</li>)}
-            </ul>
-          </div>
-        ))}
+  <section id="gamme-hortalan" class="py-16 px-4 bg-gray-50">
+    <div class="max-w-7xl mx-auto">
+      <div class="text-center mb-12">
+        <p class="text-emerald-700 font-semibold text-sm uppercase tracking-widest mb-3">Partenaire officiel Hortalan</p>
+        <h2 class="text-3xl md:text-4xl font-bold text-green-900 mb-4">Gamme Hortalan Natura Line : engrais bio et biostimulants</h2>
+        <p class="text-gray-600 max-w-3xl mx-auto">
+          Arbre Bio Africa est partenaire de Hortalan et distribue en Côte d'Ivoire les {hortalanProductCount} produits de la gamme
+          <strong>Natura Line</strong> : biostimulants, engrais organiques, correcteurs de carences et solutions de protection naturelle.
+        </p>
+        <nav class="flex flex-wrap justify-center gap-2 mt-6" aria-label="Catégories Hortalan">
+          {hortalanGroups.map(g => <a href={`#${g.id}`} class="text-sm bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-50 rounded-full px-4 py-1.5">{g.title}</a>)}
+        </nav>
       </div>
-      <p class="text-center text-sm text-gray-500 mt-8">Disponibilités, conditionnements et fiches techniques : contactez notre équipe commerciale.</p>
+      {hortalanGroups.map(g => <ProductGrid id={g.id} title={g.title} intro={g.intro} items={g.items} />)}
+      <p class="text-center text-sm text-gray-500 mt-10">Doses indicatives issues des fiches techniques Hortalan : nos agronomes les adaptent à votre culture. Disponibilités, conditionnements et prix : contactez notre équipe commerciale.</p>
     </div>
   </section>
 
