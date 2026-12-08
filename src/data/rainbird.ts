@@ -230,3 +230,19 @@ export const rainbirdSprinklerGroups = (lang: Lang): ProductGroup[] => [
     ['Micro-sprinklers and foggers', 'Micro-sprinklers for fruit trees and foggers for greenhouses and nurseries.'],
     ['microJet', 'microSpray']),
 ];
+
+/** Controllers page: agricultural controllers, central control, controller-driven valves. */
+export const rainbirdControllerGroups = (lang: Lang): ProductGroup[] => [
+  group('rb-programmateurs', lang,
+    ['Programmateurs agricoles', "Programmateurs modulaires et 2 fils pour automatiser l'irrigation des exploitations moyennes et des grandes plantations."],
+    ['Agricultural controllers', 'Modular and two-wire controllers to automate irrigation on mid-size farms and large plantations.'],
+    ['lxme2', 'lxivm']),
+  group('rb-pilotage', lang,
+    ['Pilotage centralisé à distance', "Gérez tous vos programmateurs depuis un ordinateur ou un téléphone, avec alertes, suivi du débit et ajustement météo."],
+    ['Remote central control', 'Manage every controller from a computer or phone, with alerts, flow monitoring and weather adjustment.'],
+    ['iq4']),
+  group('rb-vannes-commandees', lang,
+    ['Vannes commandées par le programmateur', "Électrovannes hydrauliques qui ouvrent et ferment automatiquement chaque secteur, avec ou sans régulation de pression."],
+    ['Controller-operated valves', 'Hydraulic solenoid valves that open and close each sector automatically, with or without pressure regulation.'],
+    ['solenoid', 'prv']),
+];

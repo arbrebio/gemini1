@@ -1,6 +1,10 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import OptimizedImage from '../../components/OptimizedImage.astro';
+import ProductGrid from '../../components/ProductGrid.astro';
+import { rainbirdControllerGroups } from '../../data/rainbird';
+
+const rbGroups = rainbirdControllerGroups('en');
 
 const products = [
   {
@@ -398,6 +402,18 @@ const products = [
           </div>
         </div>
       ))}
+    </div>
+  </section>
+
+  <!-- Rain Bird agricultural controllers -->
+  <section id="rain-bird" class="py-20 bg-white border-t">
+    <div class="container mx-auto px-4">
+      <div class="text-center mb-12">
+        <span class="inline-block bg-primary text-white text-sm font-semibold px-4 py-1.5 rounded-full mb-4">Official Rain Bird Dealer</span>
+        <h2 class="text-3xl md:text-4xl font-bold mb-4">Rain Bird Agricultural Controllers</h2>
+        <p class="text-gray-600 max-w-3xl mx-auto">For farms and plantations, Arbre Bio Africa supplies and installs Rain Bird agricultural controllers (official partner and dealer): ESP-LX modular and two-wire controllers, IQ4 central control and controller-operated valves.</p>
+      </div>
+      {rbGroups.map((g) => <ProductGrid id={g.id} title={g.title} intro={g.intro} items={g.items} />)}
     </div>
   </section>
 
