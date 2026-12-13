@@ -1,0 +1,22 @@
+---
+import AgroLayout from "../../layouts/AgroLayout.astro";
+import T from "../../components/agronomy/T.astro";
+---
+<AgroLayout fr="Analyses" en="Analysis">
+  <section class="card p-5 mb-6"><div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 items-end">
+    <div><label class="label" for="a-project"><T fr="Projet" en="Project" /></label><select id="a-project" class="input"></select></div>
+    <div><label class="label" for="a-plot"><T fr="Parcelle" en="Plot" /></label><select id="a-plot" class="input"></select></div>
+    <div><label class="label" for="a-from"><T fr="Du" en="From" /></label><input id="a-from" type="date" class="input" /></div>
+    <div><label class="label" for="a-to"><T fr="Au" en="To" /></label><input id="a-to" type="date" class="input" /></div>
+    <div><label class="label" for="a-status"><T fr="Données" en="Data" /></label><select id="a-status" class="input"></select></div>
+    <div class="flex gap-2"><button id="a-xlsx" class="btn-2 flex-1"><i class="fas fa-file-excel"></i>Excel</button><button id="a-csv" class="btn-2 flex-1">CSV</button></div>
+  </div><p class="text-xs text-gray-600 mt-3"><T fr="Les relevés rejetés sont toujours exclus. Les exports s’ouvrent dans Excel, R, QGIS et Power BI." en="Rejected records are always left out. Exports open in Excel, R, QGIS and Power BI." /></p></section>
+  <section class="card p-5 mb-6"><h2 class="card-title"><T fr="Rendement et efficience par campagne" en="Yield and efficiency by crop cycle" /></h2><div id="a-season" class="overflow-x-auto"></div></section>
+  <section class="card p-5 mb-6"><div class="flex flex-wrap gap-3 items-end mb-4"><h2 class="font-bold mr-auto"><T fr="Suivi et comparaison d’une variable" en="Track and compare a variable" /></h2>
+    <div><label class="label" for="a-var">Variable</label><select id="a-var" class="input"></select></div><div><label class="label" for="a-group"><T fr="Comparer par" en="Compare by" /></label><select id="a-group" class="input"></select></div></div>
+    <div id="a-line"></div><div class="grid xl:grid-cols-2 gap-6 mt-6"><div><div id="a-bars"></div></div><div id="a-stats" class="overflow-x-auto text-sm"></div></div></section>
+  <section class="card p-5"><div class="flex flex-wrap gap-3 items-end mb-4"><h2 class="font-bold mr-auto"><T fr="Relation entre deux variables" en="Relation between two variables" /></h2>
+    <div><label class="label" for="a-x">X</label><select id="a-x" class="input"></select></div><div><label class="label" for="a-y">Y</label><select id="a-y" class="input"></select></div><div><label class="label" for="a-match"><T fr="Associer par" en="Match by" /></label><select id="a-match" class="input"></select></div></div>
+    <div id="a-scatter"></div><p id="a-reg" class="text-sm mt-3"></p></section>
+</AgroLayout>
+<script>import "../../scripts/agronomy/analysis";</script>

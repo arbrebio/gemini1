@@ -1,0 +1,31 @@
+---
+import AgroLayout from "../../layouts/AgroLayout.astro";
+import T from "../../components/agronomy/T.astro";
+---
+<AgroLayout fr="Diagnostic photo" en="Photo diagnosis">
+  <div class="grid xl:grid-cols-5 gap-6">
+    <section class="card p-5 xl:col-span-2 self-start" data-role="data_engineer collector">
+      <h2 class="card-title"><T fr="Nouvelle analyse" en="New analysis" /></h2>
+      <div id="ai-off" class="hidden text-sm bg-amber-50 text-amber-900 rounded-lg p-3 mb-4"><T fr="Le service d’analyse n’est pas activé sur ce serveur (clé ANTHROPIC_API_KEY absente)." en="The analysis service is not enabled on this server (ANTHROPIC_API_KEY is missing)." /></div>
+      <form id="diag" class="space-y-4">
+        <div class="flex gap-2">
+          <label class="btn cursor-pointer flex-1"><i class="fas fa-camera"></i><T fr="Prendre une photo" en="Take a photo" /><input id="d-cam" type="file" accept="image/*" capture="environment" class="sr-only" /></label>
+          <label class="btn-2 cursor-pointer flex-1"><i class="fas fa-images"></i><T fr="Galerie" en="Gallery" /><input id="d-files" type="file" accept="image/*" multiple class="sr-only" /></label>
+        </div>
+        <div id="d-thumbs" class="grid grid-cols-4 gap-2"></div>
+        <p class="text-xs text-gray-600"><T fr="1 à 4 photos nettes : l’organe touché de près, le dessous de la feuille, puis la plante entière." en="1 to 4 sharp photos: the affected organ close up, the underside of the leaf, then the whole plant." /></p>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="label" for="d-plot"><T fr="Parcelle" en="Plot" /></label><select id="d-plot" class="input"></select></div>
+          <div><label class="label" for="d-crop"><T fr="Culture *" en="Crop *" /></label><select id="d-crop" class="input" required></select></div>
+        </div>
+        <div><label class="label" for="d-symptoms"><T fr="Ce que vous observez (option)" en="What you observe (optional)" /></label><textarea id="d-symptoms" class="input" rows="3" maxlength="1500"></textarea></div>
+        <button id="d-go" class="btn w-full"><i class="fas fa-magnifying-glass"></i><T fr="Analyser" en="Analyse" /></button>
+        <p class="text-xs text-gray-600"><T fr="Les photos sont envoyées à un service d’IA (Anthropic) pour analyse. Le résultat est une aide : un agronome doit le confirmer avant tout traitement." en="Photos are sent to an AI service (Anthropic) for analysis. The result is an aid: an agronomist must confirm it before any treatment." /></p>
+      </form>
+    </section>
+    <div class="xl:col-span-3 space-y-6 min-w-0"><div id="result"></div>
+      <section class="card p-5"><h2 class="card-title"><T fr="Historique" en="History" /></h2><p id="accuracy" class="text-sm text-gray-700 mb-3"></p><div id="history"></div></section>
+    </div>
+  </div>
+</AgroLayout>
+<script>import "../../scripts/agronomy/diagnosis";</script>

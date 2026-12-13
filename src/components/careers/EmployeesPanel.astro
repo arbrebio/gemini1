@@ -663,7 +663,7 @@ const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
           <div class="mt-2">
             <p class="text-xs font-medium text-gray-600 mb-1">Platform accounts</p>
             <div class="flex flex-wrap gap-1.5">
-              ${(data.accounts || []).length ? data.accounts.map((a) => `<span class="text-xs px-2 py-0.5 rounded-full font-medium ${({ admin: 'bg-[#194642]/10 text-[#194642]', hr: 'bg-purple-100 text-purple-700', terrain: 'bg-amber-100 text-amber-700', sales: 'bg-blue-100 text-blue-700' })[a.platform] || 'bg-gray-100 text-gray-600'} ${a.active ? '' : 'opacity-50 line-through'}">${esc(({ admin: 'Admin', hr: 'HR & Payroll', terrain: 'Terrain', sales: 'Sales' })[a.platform] || a.platform)}${a.role ? ' · ' + esc(a.role) : ''}</span>`).join('') : '<span class="text-xs text-gray-400">None — link accounts from Admin → Staff Directory</span>'}
+              ${(data.accounts || []).length ? data.accounts.map((a) => `<span class="text-xs px-2 py-0.5 rounded-full font-medium ${({ admin: 'bg-[#194642]/10 text-[#194642]', hr: 'bg-purple-100 text-purple-700', terrain: 'bg-amber-100 text-amber-700', sales: 'bg-blue-100 text-blue-700', agronomy: 'bg-green-100 text-green-700' })[a.platform] || 'bg-gray-100 text-gray-600'} ${a.active ? '' : 'opacity-50 line-through'}">${esc(({ admin: 'Admin', hr: 'HR & Payroll', terrain: 'Terrain', sales: 'Sales', agronomy: 'Agronomy' })[a.platform] || a.platform)}${a.role ? ' · ' + esc(a.role) : ''}</span>`).join('') : '<span class="text-xs text-gray-400">None — link accounts from Admin → Staff Directory</span>'}
             </div>
           </div>
         </div>

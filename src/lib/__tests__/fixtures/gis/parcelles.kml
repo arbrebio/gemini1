@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document id="root_doc">
+<Schema name="parcelles" id="parcelles">
+	<SimpleField name="NOM" type="string"></SimpleField>
+	<SimpleField name="RDT" type="float"></SimpleField>
+	<SimpleField name="NB" type="float"></SimpleField>
+	<SimpleField name="SEMIS" type="string"></SimpleField>
+</Schema>
+<Folder><name>parcelles</name>
+  <Placemark id="parcelles.1">
+	<name>Bloc Nord é</name>
+	<description>42.5</description>
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#parcelles">
+		<SimpleData name="NOM">12</SimpleData>
+		<SimpleData name="RDT">2026</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>-5.27648313749672,6.81959910324372 -5.27467492975739,6.81969802196239 -5.27477176065732,6.82105342419165 -5.27644432539117,6.82095514358321 -5.27648313749672,6.81959910324372</coordinates></LinearRing></outerBoundaryIs><innerBoundaryIs><LinearRing><coordinates>-5.27576224463257,6.82014484717883 -5.27549094919408,6.82014612682758 -5.27549222940565,6.82041729240802 -5.27576352499645,6.82041601270793 -5.27576224463257,6.82014484717883</coordinates></LinearRing></innerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="parcelles.2">
+	<name>Bloc Sud</name>
+	<description>-3.25</description>
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#parcelles">
+		<SimpleData name="RDT">2026</SimpleData>
+	</SchemaData></ExtendedData>
+      <MultiGeometry><Polygon><outerBoundaryIs><LinearRing><coordinates>-5.27377018520306,6.81961189591356 -5.27377444921487,6.82051578227424 -5.27449790502297,6.82051237192798 -5.27449363965731,6.81960848602339 -5.27377018520306,6.81961189591356</coordinates></LinearRing></outerBoundaryIs></Polygon><Polygon><outerBoundaryIs><LinearRing><coordinates>-5.27322759411942,6.8196144526208 -5.27322972554534,6.82006639597667 -5.27359145329602,6.82006469145886 -5.27358932153165,6.81961274821696 -5.27322759411942,6.8196144526208</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>
+  </Placemark>
+</Folder>
+</Document></kml>

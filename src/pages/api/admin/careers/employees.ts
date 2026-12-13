@@ -162,17 +162,19 @@ function publicEmployee<T extends Record<string, any> | null>(e: T): T {
 
 /** Platform accounts (admin / HR / terrain / sales) linked to an employee. */
 async function linkedAccounts(supabase: ReturnType<typeof getSupabase>, employeeId: string) {
-  const [admin, hr, terrain, sales] = await Promise.all([
+  const [admin, hr, terrain, sales, agronomy] = await Promise.all([
     supabase.from('admin_profiles').select('id, full_name, role').eq('employee_id', employeeId),
     supabase.from('hr_staff').select('id, full_name, email, permissions, active').eq('employee_id', employeeId),
     supabase.from('terrain_profiles').select('id, full_name, email, role, active').eq('employee_id', employeeId),
     supabase.from('sales_agent_profiles').select('id, full_name, email, is_active').eq('employee_id', employeeId),
+    supabase.from('agronomy_staff').select('id, full_name, email, role, active').eq('employee_id', employeeId),
   ]);
   return [
     ...(admin.data || []).map((a: any) => ({ platform: 'admin', id: a.id, name: a.full_name, role: a.role, active: true })),
     ...(hr.data || []).map((a: any) => ({ platform: 'hr', id: a.id, name: a.full_name, email: a.email, role: (a.permissions || []).join(', '), active: a.active })),
     ...(terrain.data || []).map((a: any) => ({ platform: 'terrain', id: a.id, name: a.full_name, email: a.email, role: a.role, active: a.active })),
     ...(sales.data || []).map((a: any) => ({ platform: 'sales', id: a.id, name: a.full_name, email: a.email, role: 'sales agent', active: a.is_active })),
+    ...(agronomy.data || []).map((a: any) => ({ platform: 'agronomy', id: a.id, name: a.full_name, email: a.email, role: a.role, active: a.active })),
   ];
 }
 

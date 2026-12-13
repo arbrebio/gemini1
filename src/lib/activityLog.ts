@@ -54,7 +54,7 @@ export async function recordActivity(input: ActivityInput): Promise<void> {
     let portal = input.portal;
     if (portal === 'admin' && input.path.startsWith('/api/admin/careers/') && who && !who.isAdmin && who.hr) portal = 'hr';
     if (portal === 'system' && typeof input.details.portal === 'string' &&
-        ['admin', 'hr', 'terrain', 'sales'].includes(input.details.portal)) {
+        ['admin', 'hr', 'terrain', 'sales', 'agronomy'].includes(input.details.portal)) {
       portal = input.details.portal as Portal;
     }
 

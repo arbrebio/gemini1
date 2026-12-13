@@ -21,6 +21,7 @@ import AdminLayout from "../../../layouts/AdminLayout.astro";
       <option value="hr">HR &amp; Payroll</option>
       <option value="terrain">Terrain</option>
       <option value="sales">Sales</option>
+      <option value="agronomy">Agronomy</option>
     </select>
     <input id="f-from" type="date" class="rounded-lg border-gray-300 text-sm" title="From" />
     <input id="f-to" type="date" class="rounded-lg border-gray-300 text-sm" title="To" />
@@ -67,9 +68,9 @@ import AdminLayout from "../../../layouts/AdminLayout.astro";
   const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
   const PORTAL: Record<string, string> = {
     admin: "bg-[#194642]/10 text-[#194642]", hr: "bg-purple-100 text-purple-700",
-    terrain: "bg-amber-100 text-amber-700", sales: "bg-blue-100 text-blue-700", system: "bg-gray-100 text-gray-600",
+    terrain: "bg-amber-100 text-amber-700", sales: "bg-blue-100 text-blue-700", agronomy: "bg-green-100 text-green-700", system: "bg-gray-100 text-gray-600",
   };
-  const PORTAL_NAME: Record<string, string> = { admin: "Admin", hr: "HR & Payroll", terrain: "Terrain", sales: "Sales", system: "System" };
+  const PORTAL_NAME: Record<string, string> = { admin: "Admin", hr: "HR & Payroll", terrain: "Terrain", sales: "Sales", agronomy: "Agronomy", system: "System" };
 
   const params = new URLSearchParams(location.search);
   let actorId = params.get("actor_id") || "";

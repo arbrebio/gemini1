@@ -1,0 +1,14 @@
+---
+import AgroLayout from "../../layouts/AgroLayout.astro";
+import T from "../../components/agronomy/T.astro";
+---
+<AgroLayout fr="Tableau de bord" en="Dashboard">
+  <div id="tiles" class="grid grid-cols-2 xl:grid-cols-5 gap-4 mb-6"></div>
+  <div class="grid xl:grid-cols-2 gap-6">
+    <section class="card p-5"><h2 class="card-title"><T fr="À traiter" en="Needs attention" /></h2><div id="insights"></div></section>
+    <section class="card p-5"><h2 class="card-title"><T fr="Relevés par semaine" en="Records per week" /></h2><div id="weekly"></div></section>
+    <section class="card p-5"><h2 class="card-title"><T fr="Dernier état satellite (NDVI)" en="Latest satellite status (NDVI)" /></h2><div id="ndvi"></div></section>
+    <section class="card p-5"><h2 class="card-title"><T fr="Derniers relevés" en="Latest records" /></h2><div id="latest"></div></section>
+  </div>
+</AgroLayout>
+<script>import "../../scripts/agronomy/dashboard";</script>

@@ -1,0 +1,106 @@
+---
+/**
+ * Agronomy data platform shell (/agronomy/…). Access is granted by an admin
+ * (Admin → Agronomy Access). The page checks the session with
+ * /api/agronomy/me; the API enforces roles on every call.
+ */
+import "../styles/base.css";
+import "../styles/agronomy.css";
+import T from "../components/agronomy/T.astro";
+
+interface Props { fr: string; en: string }
+const { fr, en } = Astro.props;
+const path = Astro.url.pathname;
+
+const nav = [
+  { fr: "Tableau de bord", en: "Dashboard", href: "/agronomy/", icon: "fa-gauge" },
+  { fr: "Projets et parcelles", en: "Projects and plots", href: "/agronomy/projects/", icon: "fa-diagram-project" },
+  { fr: "Saisie terrain", en: "Field data", href: "/agronomy/collect/", icon: "fa-clipboard-list" },
+  { fr: "Import et Kobo", en: "Import and Kobo", href: "/agronomy/import/", icon: "fa-file-import" },
+  { fr: "Fichiers SIG et logiciels", en: "GIS and software files", href: "/agronomy/files/", icon: "fa-layer-group" },
+  { fr: "Diagnostic photo", en: "Photo diagnosis", href: "/agronomy/diagnosis/", icon: "fa-camera" },
+  { fr: "Carte et satellite", en: "Map and satellite", href: "/agronomy/map/", icon: "fa-satellite" },
+  { fr: "Conception irrigation", en: "Irrigation design", href: "/agronomy/design/", icon: "fa-compass-drafting" },
+  { fr: "Calculateurs", en: "Calculators", href: "/agronomy/tools/", icon: "fa-calculator" },
+  { fr: "Analyses", en: "Analysis", href: "/agronomy/analysis/", icon: "fa-chart-line" },
+  { fr: "Conseils et rapports", en: "Advice and reports", href: "/agronomy/reports/", icon: "fa-file-lines" },
+];
+const isActive = (href: string) => href === "/agronomy/" ? /^\/agronomy\/?$/.test(path) : path.startsWith(href);
+---
+
+<!doctype html>
+<html lang="fr" data-lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css" />
+    <title>{fr} | Agronomie — Arbre Bio Africa</title>
+    <script is:inline>
+      (function () { var l = localStorage.getItem("agro-lang") === "en" ? "en" : "fr"; document.documentElement.dataset.lang = l; document.documentElement.lang = l; })();
+    </script>
+  </head>
+  <body class="bg-gray-50 font-sans text-gray-900 agro-pending">
+    <div class="flex min-h-screen">
+      <aside id="agro-sidebar" class="no-print bg-[#123532] text-white w-64 h-screen flex-col fixed lg:sticky top-0 left-0 z-[1100] hidden lg:flex shrink-0">
+        <a href="/agronomy/" class="p-5 border-b border-white/10 flex flex-col items-center gap-2">
+          <img src="/logo.png" alt="Arbre Bio Africa" class="h-12 w-auto rounded-lg bg-white p-1" />
+          <span class="font-semibold text-sm text-white/90"><T fr="Données agronomiques" en="Agronomy data" /></span>
+        </a>
+        <nav class="flex-1 py-4 px-3 space-y-0.5 overflow-y-auto">
+          {nav.map((i) => (
+            <a href={i.href} aria-current={isActive(i.href) ? "page" : undefined}
+              class:list={["flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm", isActive(i.href) ? "bg-white/15 text-white font-semibold" : "text-gray-200 hover:bg-white/10 hover:text-white"]}>
+              <i class={`fas ${i.icon} w-5 text-center ${isActive(i.href) ? "text-[#4ade80]" : "text-gray-300"}`}></i><T fr={i.fr} en={i.en} />
+            </a>
+          ))}
+        </nav>
+        <div class="p-3 border-t border-white/10 text-sm">
+          <a href="/admin/" data-admin-only class="hidden px-4 py-2 rounded-lg text-gray-200 hover:bg-white/10"><i class="fas fa-arrow-left w-5 text-center mr-3"></i><T fr="Retour à l’admin" en="Back to admin" /></a>
+          <a href="/agronomy/change-password/" class="block px-4 py-2 rounded-lg text-gray-200 hover:bg-white/10"><i class="fas fa-key w-5 text-center mr-3"></i><T fr="Mot de passe" en="Password" /></a>
+          <button id="agro-logout" class="w-full text-left px-4 py-2 rounded-lg text-red-200 hover:bg-red-900/30"><i class="fas fa-sign-out-alt w-5 text-center mr-3"></i><T fr="Se déconnecter" en="Sign out" /></button>
+        </div>
+      </aside>
+      <div id="agro-overlay" class="fixed inset-0 bg-black/40 z-[1050] hidden lg:hidden"></div>
+
+      <div class="flex-1 flex flex-col min-w-0">
+        <header class="no-print bg-white border-b border-gray-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 sticky top-0 z-[1000]">
+          <div class="flex items-center gap-3 min-w-0">
+            <button id="agro-menu" class="lg:hidden text-gray-700 p-2 -ml-2" aria-label="Menu"><i class="fas fa-bars"></i></button>
+            <h1 class="font-semibold text-gray-900 truncate"><T fr={fr} en={en} /></h1>
+            <span id="agro-queue" class="hidden text-xs bg-amber-100 text-amber-900 rounded-full px-2.5 py-1 whitespace-nowrap" role="status"></span>
+          </div>
+          <div class="flex items-center gap-3 min-w-0">
+            <button id="agro-lang" class="text-xs font-semibold border border-gray-300 rounded-md px-2 py-1 text-gray-700 hover:bg-gray-50" aria-label="Français / English"><span class="l-fr">EN</span><span class="l-en">FR</span></button>
+            <div class="text-right min-w-0 hidden sm:block">
+              <p id="agro-user-name" class="text-sm font-semibold truncate">…</p>
+              <p id="agro-user-meta" class="text-xs text-gray-600 truncate"></p>
+            </div>
+            <div id="agro-user-initial" class="w-9 h-9 rounded-full bg-[#194642] text-white flex items-center justify-center text-sm font-bold shrink-0">·</div>
+          </div>
+        </header>
+        <main id="agro-content" class="flex-1 p-4 sm:p-6 min-w-0"><slot /></main>
+      </div>
+    </div>
+
+    <script>
+      import { supabase } from "../lib/supabase";
+      import { start } from "../scripts/agronomy/core";
+      void start();
+      document.getElementById("agro-lang")!.addEventListener("click", () => {
+        localStorage.setItem("agro-lang", document.documentElement.dataset.lang === "fr" ? "en" : "fr");
+        location.reload();
+      });
+      document.getElementById("agro-logout")!.addEventListener("click", async () => {
+        localStorage.removeItem("agro-cache");
+        await supabase.auth.signOut();
+        location.href = "/agronomy/login/";
+      });
+      const side = document.getElementById("agro-sidebar")!, over = document.getElementById("agro-overlay")!;
+      const toggle = (open: boolean) => { side.classList.toggle("hidden", !open); side.classList.toggle("flex", open); over.classList.toggle("hidden", !open); };
+      document.getElementById("agro-menu")!.addEventListener("click", () => toggle(true));
+      over.addEventListener("click", () => toggle(false));
+    </script>
+  </body>
+</html>

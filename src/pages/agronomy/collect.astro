@@ -1,0 +1,34 @@
+---
+import AgroLayout from "../../layouts/AgroLayout.astro";
+import T from "../../components/agronomy/T.astro";
+---
+<AgroLayout fr="Saisie terrain" en="Field data">
+  <section id="entry" data-role="data_engineer collector" class="card p-5 mb-6">
+    <div id="types" class="flex gap-2 overflow-x-auto pb-2 mb-4" role="tablist"></div>
+    <form id="record-form">
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+        <div><label class="label" for="r-plot"><T fr="Parcelle *" en="Plot *" /></label><select id="r-plot" class="input" required></select></div>
+        <div><label class="label" for="r-date"><T fr="Date et heure *" en="Date and time *" /></label><input id="r-date" type="datetime-local" class="input" required /></div>
+        <div><label class="label" for="r-treatment"><T fr="Modalité d’essai (option)" en="Trial treatment (optional)" /></label><input id="r-treatment" class="input" maxlength="60" /></div>
+        <div><label class="label" for="r-photos"><T fr="Photos (6 max)" en="Photos (6 max)" /></label><input id="r-photos" type="file" accept="image/*" multiple class="text-sm w-full" /></div>
+      </div>
+      <div id="r-fields" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+      <label class="label mt-4" for="r-notes"><T fr="Remarques" en="Notes" /></label><textarea id="r-notes" class="input" rows="2"></textarea>
+      <div id="r-live" class="mt-4 text-sm" aria-live="polite"></div>
+      <div class="flex gap-2 mt-4"><button id="r-save" class="btn"><i class="fas fa-check"></i><T fr="Enregistrer le relevé" en="Save record" /></button><button type="button" id="r-cancel" class="btn-2 hidden"><T fr="Annuler la modification" en="Cancel edit" /></button></div>
+    </form>
+  </section>
+  <section class="card overflow-hidden">
+    <div class="p-5 flex flex-wrap items-end gap-3">
+      <h2 class="font-bold mr-auto"><T fr="Relevés" en="Records" /> <span id="count" class="text-sm font-normal text-gray-600"></span></h2>
+      <div><label class="label" for="f-plot"><T fr="Parcelle" en="Plot" /></label><select id="f-plot" class="input"></select></div>
+      <div><label class="label" for="f-type">Type</label><select id="f-type" class="input"></select></div>
+      <div><label class="label" for="f-status"><T fr="Statut" en="Status" /></label><select id="f-status" class="input"></select></div>
+      <div><label class="label" for="f-from"><T fr="Depuis" en="Since" /></label><input id="f-from" type="date" class="input" /></div>
+      <button id="validate-all" data-role="data_engineer" class="btn-2"><i class="fas fa-check-double"></i><T fr="Valider les relevés sans alerte" en="Validate unflagged records" /></button>
+    </div>
+    <div class="overflow-x-auto"><table class="tbl"><thead><tr><th>Date</th><th><T fr="Parcelle" en="Plot" /></th><th>Type</th><th><T fr="Mesures" en="Measurements" /></th><th><T fr="Calculé" en="Calculated" /></th><th><T fr="Statut" en="Status" /></th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="p-4 text-center"><button id="more" class="btn-2 hidden"><T fr="Afficher plus" en="Show more" /></button></div>
+  </section>
+</AgroLayout>
+<script>import "../../scripts/agronomy/collect";</script>
