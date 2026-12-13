@@ -179,7 +179,7 @@ export const fail = (e: unknown): void => toast(e instanceof TypeError ? L('Pas 
 /** Disables a button while an action runs and shows any error. */
 export async function busy(btn: HTMLButtonElement | null, fn: () => Promise<unknown>): Promise<void> {
   const html = btn?.innerHTML;
-  if (btn) { btn.disabled = true; btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${btn.textContent}`; }
+  if (btn) { btn.disabled = true; btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${esc(btn.innerText)}`; }
   try { await fn(); } catch (e) { fail(e); } finally { if (btn) { btn.disabled = false; btn.innerHTML = html!; } }
 }
 

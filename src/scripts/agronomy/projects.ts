@@ -1,4 +1,4 @@
-import { $, L, api, badge, confirmDelete, entries, esc, fmt, fmtDate, formDialog, pick, start, STATUS, SYSTEMS, today, type Cycle, type FormField, type Opt, type Plot, type Project } from './core';
+import { $, L, api, badge, confirmDelete, entries, esc, fail, fmt, fmtDate, formDialog, pick, start, STATUS, SYSTEMS, today, type Cycle, type FormField, type Opt, type Plot, type Project } from './core';
 import { CROPS, cropById } from '../../lib/agronomy/crops';
 import { SOIL_WATER } from '../../lib/agronomy/irrigation';
 import { centre, parseBoundary, polygonArea, selfIntersects } from '../../lib/agronomy/geo';
@@ -7,7 +7,7 @@ const app = await start();
 const COUNTRIES: Opt[] = [['CI', "Côte d'Ivoire"], ['ZA', L('Afrique du Sud', 'South Africa')], ['SN', L('Sénégal', 'Senegal')], ['BF', 'Burkina Faso'], ['ML', 'Mali'], ['GH', 'Ghana'], ['TG', 'Togo'], ['BJ', L('Bénin', 'Benin')], ['GN', L('Guinée', 'Guinea')], ['CM', L('Cameroun', 'Cameroon')], ['OTHER', L('Autre', 'Other')]];
 const IRRIGATION: Opt[] = [['drip', L('Goutte-à-goutte', 'Drip')], ['sprinkler', L('Aspersion', 'Sprinkler')], ['micro', L('Micro-aspersion', 'Micro-sprinkler')], ['pivot', 'Pivot'], ['surface', L('Gravitaire', 'Surface')], ['none', L('Pluvial', 'Rainfed')]];
 const reload = () => location.reload();
-const adminProjects = app.canEdit ? await api<{ rows: { id: string; name: string; location: string | null; start_date: string | null; end_date: string | null }[] }>('admin-projects').then((r) => r.rows).catch(() => []) : [];
+const adminProjects = app.canEdit ? await api<{ rows: { id: string; name: string }[] }>('admin-projects').then((r) => r.rows).catch((e) => { fail(e); return []; }) : [];
 
 const projectFields: FormField[] = [
   { key: 'name', label: L('Nom du projet', 'Project name'), required: true, wide: true },
@@ -61,7 +61,7 @@ $('projects').addEventListener('click', async (e) => {
       f.type = 'file'; f.accept = '.kml,.geojson,.json';
       f.onchange = async () => {
         const ring = parseBoundary(await f.files![0].text());
-        const { toast, fail } = await import('./core');
+        const { toast } = await import('./core');
         if (!ring) return toast(L('Aucun polygone WGS84 trouvé dans ce fichier.', 'No WGS84 polygon found in this file.'), false);
         if (selfIntersects(ring)) return toast(L('Ce contour se croise : corrigez-le dans QGIS.', 'This outline crosses itself: fix it in QGIS.'), false);
         const area = polygonArea(ring), c = centre(ring);
