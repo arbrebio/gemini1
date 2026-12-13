@@ -5,7 +5,7 @@
  */
 import { fromUrl } from 'geotiff';
 import { centre, openRing, pointInPolygon, toUtm, type LonLat, type XY } from './geo';
-import { indexStats, ndmi, ndre, ndvi, type IndexStats } from './indices';
+import { INDEX_KEYS, indexStats, ndmi, ndre, ndvi, ndwi, savi, type IndexKey, type IndexStats } from './indices';
 
 const STAC = 'https://earth-search.aws.element84.com/v1/search';
 const COG = 'https://sentinel-cogs.s3.us-west-2.amazonaws.com/';
@@ -13,10 +13,10 @@ const MAX_CELLS = 10_000;
 /** Scene classes kept: vegetation, bare soil, water, unclassified. Cloud, cirrus, shadow, saturated and no-data are dropped. */
 const CLEAR = new Set([4, 5, 6, 7]);
 
-export interface Scene { id: string; datetime: string; cloud: number; epsg: number; offset: number; assets: Record<'red' | 'nir' | 'nir08' | 'rededge1' | 'swir16' | 'scl', string> }
+export interface Scene { id: string; datetime: string; cloud: number; epsg: number; offset: number; assets: Record<'red' | 'green' | 'nir' | 'nir08' | 'rededge1' | 'swir16' | 'scl', string> }
 export interface SceneIndices {
-  clearPct: number; stats: { ndvi: IndexStats | null; ndre: IndexStats | null; ndmi: IndexStats | null };
-  grid: { zone: number; north: boolean; x0: number; y0: number; pixel: number; cols: number; rows: number; ndvi: (number | null)[]; ndre: (number | null)[]; ndmi: (number | null)[] };
+  clearPct: number; stats: Record<IndexKey, IndexStats | null>;
+  grid: { zone: number; north: boolean; x0: number; y0: number; pixel: number; cols: number; rows: number } & Record<IndexKey, (number | null)[]>;
 }
 
 export async function findScenes(ring: LonLat[], from: string, to: string, maxCloud: number): Promise<Scene[]> {
@@ -32,7 +32,7 @@ export async function findScenes(ring: LonLat[], from: string, to: string, maxCl
   for (const f of (await res.json()).features ?? []) {
     const p = f.properties, epsg = Number(p['proj:epsg'] ?? String(p['proj:code'] ?? '').split(':')[1]);
     const day = String(p.datetime).slice(0, 10);
-    const keys = ['red', 'nir', 'nir08', 'rededge1', 'swir16', 'scl'] as const;
+    const keys = ['red', 'green', 'nir', 'nir08', 'rededge1', 'swir16', 'scl'] as const;
     const assets = Object.fromEntries(keys.map((k) => [k, f.assets?.[k]?.href])) as Scene['assets'];
     // One image per day: neighbouring tiles overlap. Only the expected host is read.
     if (seen.has(day) || !(epsg > 32600 && epsg < 32761) || keys.some((k) => !assets[k]?.startsWith(COG))) continue;
@@ -60,32 +60,32 @@ export async function computeIndices(ring: LonLat[], s: Scene): Promise<SceneInd
     const r = await img.readRasters({ window: [left, top, left + cw, top + ch], samples: [0], interleave: true });
     return { v: r as unknown as ArrayLike<number>, cw };
   };
-  const [red, nir, n8a, re, swir, scl] = await Promise.all([read(s.assets.red, 10), read(s.assets.nir, 10), read(s.assets.nir08, 20), read(s.assets.rededge1, 20), read(s.assets.swir16, 20), read(s.assets.scl, 20)]);
-  if (!red || !nir || !n8a || !re || !swir || !scl) return null;
+  const [red, green, nir, n8a, re, swir, scl] = await Promise.all([read(s.assets.red, 10), read(s.assets.green, 10), read(s.assets.nir, 10), read(s.assets.nir08, 20), read(s.assets.rededge1, 20), read(s.assets.swir16, 20), read(s.assets.scl, 20)]);
+  if (!red || !green || !nir || !n8a || !re || !swir || !scl) return null;
 
   const refl = (dn: number) => (dn === 0 ? null : Math.max(0, (dn + s.offset) / 10_000));
   const f = Math.max(1, Math.ceil(Math.sqrt((w * h) / MAX_CELLS))), cols = Math.ceil(w / f), rows = Math.ceil(h / f);
-  const acc = { ndvi: new Float64Array(cols * rows), ndre: new Float64Array(cols * rows), ndmi: new Float64Array(cols * rows), n: new Uint32Array(cols * rows) };
-  const all = { ndvi: [] as number[], ndre: [] as number[], ndmi: [] as number[] };
+  const each = <T>(f: (k: IndexKey) => T) => Object.fromEntries(INDEX_KEYS.map((k) => [k, f(k)])) as Record<IndexKey, T>;
+  const acc = each(() => new Float64Array(cols * rows)), count = new Uint32Array(cols * rows), all = each((): number[] => []);
   let inside = 0, clear = 0;
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
     if (!pointInPolygon([x0 + c * 10 + 5, y0 - r * 10 - 5], poly)) continue;
     inside++;
     const i = r * w + c, j = (r >> 1) * scl.cw + (c >> 1);
     if (!CLEAR.has(scl.v[j])) continue;
-    const [a, b, d, e, g] = [refl(nir.v[i]), refl(red.v[i]), refl(n8a.v[j]), refl(re.v[j]), refl(swir.v[j])];
-    if (a == null || b == null || d == null || e == null || g == null) continue;
-    const v1 = ndvi(a, b), v2 = ndre(d, e), v3 = ndmi(d, g);
-    if (v1 == null || v2 == null || v3 == null) continue;
+    const [a, b, d, e, g, t] = [refl(nir.v[i]), refl(red.v[i]), refl(n8a.v[j]), refl(re.v[j]), refl(swir.v[j]), refl(green.v[i])];
+    if (a == null || b == null || d == null || e == null || g == null || t == null) continue;
+    const v = { ndvi: ndvi(a, b), ndre: ndre(d, e), savi: savi(a, b), ndwi: ndwi(t, a), ndmi: ndmi(d, g) };
+    if (INDEX_KEYS.some((k) => v[k] == null)) continue;
     clear++;
-    all.ndvi.push(v1); all.ndre.push(v2); all.ndmi.push(v3);
     const k = Math.floor(r / f) * cols + Math.floor(c / f);
-    acc.ndvi[k] += v1; acc.ndre[k] += v2; acc.ndmi[k] += v3; acc.n[k]++;
+    count[k]++;
+    for (const x of INDEX_KEYS) { all[x].push(v[x]!); acc[x][k] += v[x]!; }
   }
   if (!inside) return null;
-  const out = (a: Float64Array) => Array.from(a, (v, k) => (acc.n[k] ? Math.round((v / acc.n[k]) * 1000) / 1000 : null));
+  const out = (a: Float64Array) => Array.from(a, (v, k) => (count[k] ? Math.round((v / count[k]) * 1000) / 1000 : null));
   return {
-    clearPct: (100 * clear) / inside, stats: { ndvi: indexStats(all.ndvi), ndre: indexStats(all.ndre), ndmi: indexStats(all.ndmi) },
-    grid: { zone, north, x0, y0, pixel: 10 * f, cols, rows, ndvi: out(acc.ndvi), ndre: out(acc.ndre), ndmi: out(acc.ndmi) },
+    clearPct: (100 * clear) / inside, stats: each((k) => indexStats(all[k])),
+    grid: { zone, north, x0, y0, pixel: 10 * f, cols, rows, ...each((k) => out(acc[k])) },
   };
 }

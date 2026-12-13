@@ -1,0 +1,21 @@
+// Power BI Desktop : Affichage « Requête DAX », collez tout, puis « Mettre à jour le modèle ».
+// Les tables doivent garder le nom des feuilles du classeur agronomie-powerbi.xlsx.
+DEFINE
+    MEASURE measurements[Valeur moyenne] = AVERAGE ( measurements[value] )
+    MEASURE measurements[Nombre de mesures] = COUNTROWS ( measurements )
+    MEASURE measurements[Coefficient de variation %] = DIVIDE ( 100 * STDEV.S ( measurements[value] ), ABS ( AVERAGE ( measurements[value] ) ) )
+    MEASURE measurements[Eau apportée m3] = CALCULATE ( SUM ( measurements[value] ), measurements[variable_id] = "irrigation.volume_m3" )
+    MEASURE season[Rendement moyen t/ha] = AVERAGE ( season[yield_t_ha] )
+    MEASURE season[Atteinte de l'objectif %] = DIVIDE ( 100 * AVERAGEX ( FILTER ( season, NOT ISBLANK ( season[yield_t_ha] ) && NOT ISBLANK ( season[target_t_ha] ) ), season[yield_t_ha] ), AVERAGEX ( FILTER ( season, NOT ISBLANK ( season[yield_t_ha] ) && NOT ISBLANK ( season[target_t_ha] ) ), season[target_t_ha] ) )
+    MEASURE season[Efficience de l'eau kg/m3] = AVERAGE ( season[water_productivity_kg_m3] )
+    MEASURE satellite[NDVI moyen] = CALCULATE ( AVERAGE ( satellite[mean] ), satellite[index_name] = "ndvi" )
+    MEASURE satellite[NDRE moyen] = CALCULATE ( AVERAGE ( satellite[mean] ), satellite[index_name] = "ndre" )
+    MEASURE satellite[Hétérogénéité NDVI %] = CALCULATE ( AVERAGE ( satellite[cv_pct] ), satellite[index_name] = "ndvi" )
+
+EVALUATE
+SUMMARIZECOLUMNS (
+    plots[code],
+    "Rendement moyen t/ha", [Rendement moyen t/ha],
+    "NDVI moyen", [NDVI moyen],
+    "Nombre de mesures", [Nombre de mesures]
+)

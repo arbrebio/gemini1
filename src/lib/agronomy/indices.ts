@@ -9,6 +9,22 @@ export const ndre = (nir: number, redEdge: number) => nd(nir, redEdge);
 /** Canopy moisture (Sentinel-2 B8A and B11). */
 export const ndmi = (nir: number, swir: number) => nd(nir, swir);
 
+/** Soil-adjusted index (Huete 1988) for open canopies where bare soil shows; needs reflectances, not raw pixel numbers. */
+export const savi = (nir: number, red: number, l = 0.5): number | null => (nir + red > 0 ? ((1 + l) * (nir - red)) / (nir + red + l) : null);
+/** Open water and waterlogged soil (McFeeters 1996). Not the Gao index of the same name, which is the NDMI above. */
+export const ndwi = (green: number, nir: number) => nd(green, nir);
+
+/** Indices calculated for every Sentinel-2 image, with the bands used. */
+export const INDICES = {
+  ndvi: { fr: 'Vigueur et couverture végétale', en: 'Vigour and canopy cover', bands: '(B08 - B04) / (B08 + B04)', pixel: 10 },
+  ndre: { fr: 'Azote et couverts denses, quand le NDVI sature', en: 'Nitrogen and dense canopies, when NDVI saturates', bands: '(B8A - B05) / (B8A + B05)', pixel: 20 },
+  savi: { fr: 'Jeunes cultures et couverts ouverts : corrige l’effet du sol nu', en: 'Young crops and open canopies: corrects for bare soil', bands: '1.5 * (B08 - B04) / (B08 + B04 + 0.5)', pixel: 10 },
+  ndwi: { fr: 'Eau de surface et sols engorgés (McFeeters)', en: 'Surface water and waterlogged soil (McFeeters)', bands: '(B03 - B08) / (B03 + B08)', pixel: 10 },
+  ndmi: { fr: 'Eau dans le feuillage (aussi appelé NDWI de Gao)', en: 'Canopy water (also called Gao NDWI)', bands: '(B8A - B11) / (B8A + B11)', pixel: 20 },
+} as const;
+export type IndexKey = keyof typeof INDICES;
+export const INDEX_KEYS = Object.keys(INDICES) as IndexKey[];
+
 export interface Grid { zone: number; north: boolean; /** Upper-left corner, UTM metres */ x0: number; y0: number; pixel: number; cols: number; rows: number; /** Row-major; null = outside the plot, cloud or no data */ values: (number | null)[] }
 export interface IndexStats { n: number; mean: number; sd: number; cv: number | null; min: number; p10: number; median: number; p90: number; max: number }
 
@@ -23,15 +39,6 @@ export function indexStats(values: (number | null)[]): IndexStats | null {
 export function cellRing(g: Grid, index: number): LonLat[] {
   const c = index % g.cols, r = Math.floor(index / g.cols), x = g.x0 + c * g.pixel, y = g.y0 - r * g.pixel, p = g.pixel;
   return ([[x, y], [x + p, y], [x + p, y - p], [x, y - p]] as const).map(([a, b]) => fromUtm({ x: a, y: b, zone: g.zone, north: g.north }));
-}
-
-/** Splits valid cells into k equal-count classes: 0 = weakest vegetation. */
-export function managementZones(g: Grid, k = 3): { breaks: number[]; zones: (number | null)[]; counts: number[] } | null {
-  const v = g.values.filter((x): x is number => x != null).sort((a, b) => a - b);
-  if (v.length < k * 2) return null;
-  const breaks = Array.from({ length: k - 1 }, (_, i) => quantile(v, (i + 1) / k));
-  const zones = g.values.map((x) => (x == null ? null : breaks.filter((b) => x > b).length));
-  return { breaks, zones, counts: Array.from({ length: k }, (_, i) => zones.filter((z) => z === i).length) };
 }
 
 export interface Prescription { total: number; areaHa: number; zones: { zone: number; rate: number; areaHa: number; quantity: number }[]; uniformTotal: number }

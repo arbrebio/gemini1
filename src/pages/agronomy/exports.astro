@@ -1,0 +1,42 @@
+---
+import AgroLayout from "../../layouts/AgroLayout.astro";
+import T from "../../components/agronomy/T.astro";
+
+const packs = [
+  { id: "workspace", icon: "fa-code", name: "VS Code", fr: "Le dossier complet : données, SQL, R, Python, QGIS, Power BI et Kobo, avec les tâches prêtes à lancer.", en: "The complete folder: data, SQL, R, Python, QGIS, Power BI and Kobo, with ready-to-run tasks." },
+  { id: "sql", icon: "fa-database", name: "SQL · PostgreSQL · PostGIS", fr: "Base relationnelle complète, géométries PostGIS et requêtes d’analyse. Fonctionne aussi avec SQLite.", en: "Complete relational database, PostGIS geometries and analysis queries. Also works with SQLite." },
+  { id: "r", icon: "fa-chart-column", name: "R · RStudio", fr: "Projet RStudio, données CSV et script : statistiques, ANOVA, Tukey, corrélations et graphiques.", en: "RStudio project, CSV data and script: statistics, ANOVA, Tukey, correlations and charts." },
+  { id: "python", icon: "fa-terminal", name: "Python", fr: "Analyse avec pandas, puis indices, zonage et préconisation depuis vos images Sentinel-2 ou de drone.", en: "Analysis with pandas, then indices, zoning and prescription from your own Sentinel-2 or drone images." },
+  { id: "powerbi", icon: "fa-chart-pie", name: "Power BI", fr: "Classeur en étoile avec calendrier, mesures DAX et thème. Le fichier .pbix se crée ensuite dans Power BI Desktop.", en: "Star-model workbook with calendar, DAX measures and theme. The .pbix file is then created in Power BI Desktop." },
+  { id: "qgis", icon: "fa-map", name: "QGIS", fr: "Parcelles et images NDVI, NDRE, SAVI, NDWI et NDMI en GeoTIFF, avec leurs couleurs.", en: "Plots and NDVI, NDRE, SAVI, NDWI and NDMI images as GeoTIFF, with their colours." },
+  { id: "kobo", icon: "fa-mobile-screen", name: "KoboToolbox", fr: "Tous les formulaires de collecte (XLSForm), avec vos parcelles et les limites de contrôle.", en: "All collection forms (XLSForm), with your plots and the control limits." },
+];
+---
+<AgroLayout fr="Téléchargements" en="Downloads">
+  <section class="card p-5 mb-6">
+    <h2 class="card-title"><T fr="Données à inclure" en="Data to include" /></h2>
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+      <div><label class="label" for="x-project"><T fr="Projet" en="Project" /></label><select id="x-project" class="input"></select></div>
+      <div><label class="label" for="x-from"><T fr="Du" en="From" /></label><input id="x-from" type="date" class="input" /></div>
+      <div><label class="label" for="x-to"><T fr="Au" en="To" /></label><input id="x-to" type="date" class="input" /></div>
+      <div><label class="label" for="x-status"><T fr="Relevés" en="Records" /></label><select id="x-status" class="input"></select></div>
+      <div><label class="label" for="x-images"><T fr="Images par parcelle" en="Images per plot" /></label><select id="x-images" class="input"></select></div>
+    </div>
+    <p id="x-count" class="text-sm text-gray-700 mt-4" role="status"></p>
+  </section>
+  <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
+    {packs.map((p) => (
+      <section class="card p-5 flex flex-col">
+        <h2 class="card-title"><i class={`fas ${p.icon} mr-2 text-green-800`}></i>{p.name}</h2>
+        <p class="text-sm text-gray-700 mb-4 flex-1"><T fr={p.fr} en={p.en} /></p>
+        <button class={p.id === "workspace" ? "btn w-full" : "btn-2 w-full"} data-pack={p.id}><i class="fas fa-download"></i><T fr="Télécharger" en="Download" /></button>
+      </section>
+    ))}
+    <section class="card p-5 flex flex-col">
+      <h2 class="card-title"><i class="fas fa-tractor mr-2 text-green-800"></i><T fr="Préconisation (VRA)" en="Prescription (VRA)" /></h2>
+      <p class="text-sm text-gray-700 mb-4 flex-1"><T fr="Zonage intra-parcellaire et doses par zone, en Shapefile, ISOXML (ISOBUS) et GeoTIFF. Se prépare sur la carte." en="Within-field zoning and rates per zone, as Shapefile, ISOXML (ISOBUS) and GeoTIFF. Prepared on the map." /></p>
+      <a class="btn-2 w-full" href="/agronomy/map/"><i class="fas fa-satellite"></i><T fr="Ouvrir la carte" en="Open the map" /></a>
+    </section>
+  </div>
+</AgroLayout>
+<script>import "../../scripts/agronomy/exports";</script>

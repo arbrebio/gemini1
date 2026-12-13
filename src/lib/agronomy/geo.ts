@@ -143,7 +143,7 @@ export const toGeoJSON = (shapes: Shape[]) => ({
   type: 'FeatureCollection' as const,
   features: shapes.map((s) => ({
     type: 'Feature' as const, properties: { layer: s.layer, name: s.name, ...s.props },
-    geometry: s.kind === 'point' ? { type: 'Point', coordinates: s.coords[0] } : s.kind === 'line' ? { type: 'LineString', coordinates: s.coords } : { type: 'Polygon', coordinates: [closeRing(s.coords)] },
+    geometry: s.kind === 'point' ? { type: 'Point', coordinates: s.coords[0] } : s.kind === 'line' ? { type: 'LineString', coordinates: s.coords } : { type: 'Polygon', coordinates: [closeRing(s.coords), ...(s.holes ?? []).map(closeRing)] },
   })),
 });
 

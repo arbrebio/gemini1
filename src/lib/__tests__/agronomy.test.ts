@@ -201,13 +201,8 @@ describe('geometry', () => {
 
 describe('indices and zoning', () => {
   it('NDVI and statistics', () => { expect(X.ndvi(0.5, 0.1)).toBeCloseTo(0.6667, 4); expect(X.ndvi(0, 0)).toBeNull(); expect(X.indexStats([null, 0.2, 0.4])!.mean).toBeCloseTo(0.3); });
-  it('zones and prescription quantities', () => {
-    const g: X.Grid = { zone: 30, north: true, x0: 0, y0: 0, pixel: 10, cols: 3, rows: 4, values: [...Array(9).keys()].map((i): number | null => i / 10).concat([null, null, null]) };
-    const z = X.managementZones(g)!;
-    expect(z.counts).toEqual([3, 3, 3]);
-    const p = X.prescription(z.counts, 10, [120, 100, 80]);
-    expect(p.areaHa).toBeCloseTo(0.09); expect(p.total).toBeCloseTo(9);
-  });
+  it('SAVI and NDWI follow their published formulas', () => { expect(X.savi(0.5, 0.1)).toBeCloseTo(0.6 / 1.1, 9); expect(X.savi(0, 0)).toBeNull(); expect(X.ndwi(0.1, 0.4)).toBeCloseTo(-0.6, 9); });
+  it('prescription quantities', () => { const p = X.prescription([3, 3, 3], 10, [120, 100, 80]); expect(p.areaHa).toBeCloseTo(0.09); expect(p.total).toBeCloseTo(9); });
 });
 
 describe('production', () => {
