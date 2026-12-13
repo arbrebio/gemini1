@@ -14,40 +14,19 @@ export const prerender = false;
  */
 
 import type { APIRoute } from 'astro';
-import { randomBytes, randomInt } from 'node:crypto';
 import { requireAdminAuth } from '../../../lib/adminAuth';
-import { getServiceClient, json, HR_AREAS, type HrArea } from '../../../lib/staff';
+import { getServiceClient, json, removePlatformAccount, HR_AREAS, type HrArea } from '../../../lib/staff';
+import { genTempPassword, esc, sendEmail, likeExact, existingUserIdByEmail } from '../../../lib/staffAccounts';
 
-const FROM_ADDRESS = 'Arbre Bio Africa <farms@newsletter.arbrebio.com>';
 const PORTAL_URL = 'https://www.arbrebio.com/hr/login/';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function genTempPassword(): string {
-  const chars = randomBytes(12).toString('base64').replace(/[^a-zA-Z0-9]/g, '').slice(0, 9);
-  return 'HR' + chars + randomInt(10, 100);
-}
-
-function esc(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-}
 
 const AREA_LABELS: Record<HrArea, string> = {
   recruitment: 'Recrutement (offres et candidatures)',
   employees: 'Employés (dossiers, contrats, pièces d’identité)',
   payroll: 'Paie (profils de paie, bulletins)',
 };
-
-async function sendEmail(to: string, subject: string, html: string): Promise<void> {
-  const key = import.meta.env.RESEND_API_KEY;
-  if (!key) return;
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: FROM_ADDRESS, to: [to], subject, html }),
-  });
-  if (!res.ok) throw new Error(`Resend ${res.status}`);
-}
 
 function accessEmail(name: string, email: string, permissions: HrArea[], tempPassword: string | null, isReset = false): string {
   const areas = permissions.map((p) => `<li>${AREA_LABELS[p]}</li>`).join('');
@@ -71,33 +50,10 @@ function accessEmail(name: string, email: string, permissions: HrArea[], tempPas
   </div></body></html>`;
 }
 
-/** Exact, case-insensitive email match for .ilike() (escapes % and _). */
-function likeExact(email: string): string {
-  return email.replace(/[\\%_]/g, (c) => '\\' + c);
-}
-
 function cleanPermissions(input: unknown): HrArea[] | null {
   if (!Array.isArray(input)) return null;
   const out = [...new Set(input.filter((p): p is HrArea => (HR_AREAS as string[]).includes(p)))];
   return out.length ? out : null;
-}
-
-/** Finds an existing auth user by email through our own profile tables. */
-async function existingUserIdByEmail(supabase: ReturnType<typeof getServiceClient>, email: string): Promise<string | null> {
-  const tables = ['terrain_profiles', 'sales_agent_profiles', 'hr_staff'];
-  for (const t of tables) {
-    const { data } = await supabase.from(t).select('id').ilike('email', likeExact(email)).maybeSingle();
-    if (data?.id) return data.id;
-  }
-  // Fall back to scanning auth users (small org: a few pages at most).
-  for (let page = 1; page <= 10; page++) {
-    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 200 });
-    if (error || !data?.users?.length) break;
-    const hit = data.users.find((u) => u.email?.toLowerCase() === email);
-    if (hit) return hit.id;
-    if (data.users.length < 200) break;
-  }
-  return null;
 }
 
 export const GET: APIRoute = async ({ request }) => {
@@ -149,7 +105,7 @@ export const POST: APIRoute = async ({ request }) => {
     if (dup) return json({ error: 'This person already has HR portal access' }, 409);
 
     // New login, or reuse the person's existing Arbre Bio login.
-    let tempPassword: string | null = genTempPassword();
+    let tempPassword: string | null = genTempPassword('HR');
     let userId: string | null = null;
     const { data: created, error: createErr } = await supabase.auth.admin.createUser({
       email, password: tempPassword, email_confirm: true,
@@ -207,7 +163,7 @@ export const PUT: APIRoute = async ({ request }) => {
     if (!current) return json({ error: 'HR account not found' }, 404);
 
     if (body.action === 'reset-password') {
-      const temp = genTempPassword();
+      const temp = genTempPassword('HR');
       const { error } = await supabase.auth.admin.updateUserById(id, { password: temp });
       if (error) throw error;
       await supabase.from('hr_staff').update({ must_change_password: true }).eq('id', id);
@@ -253,13 +209,8 @@ export const DELETE: APIRoute = async ({ request }) => {
     const id = typeof body.id === 'string' && UUID_RE.test(body.id) ? body.id : null;
     if (!id) return json({ error: 'id required' }, 400);
 
-    const { error } = await supabase.from('hr_staff').delete().eq('id', id);
-    if (error) throw error;
-
-    // Remove the login itself only if no other platform still uses it.
-    const others = await Promise.all(['admin_profiles', 'terrain_profiles', 'sales_agent_profiles'].map((t) =>
-      supabase.from(t).select('id').eq('id', id).maybeSingle()));
-    if (!others.some((r) => r.data)) await supabase.auth.admin.deleteUser(id).catch(() => {});
+    // Removes the login itself only if no other platform still uses it.
+    await removePlatformAccount(supabase, 'hr_staff', id);
     return json({ ok: true });
   } catch (e) {
     console.error('[admin hr-staff DELETE]', e);

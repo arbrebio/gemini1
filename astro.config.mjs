@@ -37,6 +37,7 @@ export default defineConfig({
         !page.includes('/sales-agent/') &&
         !page.includes('/terrain/') &&
         !page.includes('/hr/') &&
+        !page.includes('/agronomy/') &&
         !page.includes('/careers/portal') &&
         !page.includes('/careers/payslip-view') &&
         !page.includes('/careers/apply'),

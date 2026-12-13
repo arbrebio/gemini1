@@ -78,6 +78,8 @@ const { title } = Astro.props;
                 if (check.status === 401 || check.status === 403) {
                     const hr = await _originalFetch("/api/hr/me", { headers });
                     if (hr.ok) { window.location.href = "/hr/"; return; }
+                    const agro = await _originalFetch("/api/agronomy/me/", { headers });
+                    if (agro.ok) { window.location.href = "/agronomy/"; return; }
                     await supabase.auth.signOut();
                     window.location.href = "/admin/login/";
                 }

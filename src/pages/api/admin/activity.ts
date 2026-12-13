@@ -30,7 +30,7 @@ export const GET: APIRoute = async ({ request, url }) => {
       .range(offset, offset + limit - 1);
 
     const portal = p.get('portal');
-    if (portal && ['admin', 'hr', 'terrain', 'sales', 'system'].includes(portal)) query = query.eq('portal', portal);
+    if (portal && ['admin', 'hr', 'terrain', 'sales', 'agronomy', 'system'].includes(portal)) query = query.eq('portal', portal);
     const actor = p.get('actor_id');
     if (actor && UUID_RE.test(actor)) query = query.eq('actor_id', actor);
     const emp = p.get('employee_id');

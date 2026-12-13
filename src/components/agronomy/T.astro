@@ -1,0 +1,6 @@
+---
+/** Text in French and English; the page shows the one matching <html data-lang>. */
+interface Props { fr: string; en: string }
+const { fr, en } = Astro.props;
+---
+<span class="l-fr" lang="fr">{fr}</span><span class="l-en" lang="en">{en}</span>

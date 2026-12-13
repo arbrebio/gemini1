@@ -1,0 +1,12 @@
+---
+import AgroLayout from "../../layouts/AgroLayout.astro";
+import T from "../../components/agronomy/T.astro";
+---
+<AgroLayout fr="Projets et parcelles" en="Projects and plots">
+  <div class="flex items-center justify-between gap-3 mb-5">
+    <p class="text-sm text-gray-600 max-w-2xl"><T fr="Un projet contient des parcelles ; chaque parcelle porte des campagnes de culture. Les surfaces et les objectifs servent à tous les calculs." en="A project holds plots; each plot carries crop cycles. Areas and targets feed every calculation." /></p>
+    <button id="add-project" data-role="data_engineer" class="btn shrink-0"><i class="fas fa-plus"></i><T fr="Projet" en="Project" /></button>
+  </div>
+  <div id="projects" class="space-y-5"></div>
+</AgroLayout>
+<script>import "../../scripts/agronomy/projects";</script>

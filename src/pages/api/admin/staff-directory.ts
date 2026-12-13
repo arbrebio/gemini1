@@ -2,7 +2,7 @@ export const prerender = false;
 
 /**
  * Company-wide staff directory: every employee (with matricule) and every
- * platform account (admin, HR, terrain, sales), linked or not.
+ * platform account (admin, HR, terrain, sales, agronomy), linked or not.
  *
  * GET  /api/admin/staff-directory → { employees, accounts, stats }
  * PUT  /api/admin/staff-directory → { account_type, account_id, employee_id|null } link / unlink
@@ -21,6 +21,7 @@ const TABLES = {
   hr: 'hr_staff',
   terrain: 'terrain_profiles',
   sales: 'sales_agent_profiles',
+  agronomy: 'agronomy_staff',
 } as const;
 type AccountType = keyof typeof TABLES;
 
@@ -37,11 +38,12 @@ interface Account {
 }
 
 async function loadAccounts(supabase: ReturnType<typeof getServiceClient>): Promise<Account[]> {
-  const [admin, hr, terrain, sales] = await Promise.all([
+  const [admin, hr, terrain, sales, agronomy] = await Promise.all([
     supabase.from('admin_profiles').select('id, full_name, role, employee_id'),
     supabase.from('hr_staff').select('id, full_name, email, permissions, active, employee_id'),
     supabase.from('terrain_profiles').select('id, full_name, email, role, active, employee_id'),
     supabase.from('sales_agent_profiles').select('id, full_name, email, is_active, employee_id'),
+    supabase.from('agronomy_staff').select('id, full_name, email, role, active, employee_id'),
   ]);
   for (const r of [admin, hr, terrain, sales]) if (r.error) throw r.error;
 
@@ -58,6 +60,8 @@ async function loadAccounts(supabase: ReturnType<typeof getServiceClient>): Prom
     ...(hr.data || []).map((a: any): Account => ({ ...base, account_type: 'hr', id: a.id, name: a.full_name, email: a.email, role: (a.permissions || []).join(', '), active: a.active, employee_id: a.employee_id })),
     ...(terrain.data || []).map((a: any): Account => ({ ...base, account_type: 'terrain', id: a.id, name: a.full_name, email: a.email, role: a.role, active: a.active, employee_id: a.employee_id })),
     ...(sales.data || []).map((a: any): Account => ({ ...base, account_type: 'sales', id: a.id, name: a.full_name, email: a.email, role: 'sales agent', active: a.is_active, employee_id: a.employee_id })),
+    // Empty until the agronomy migration is applied.
+    ...(agronomy.data || []).map((a: any): Account => ({ ...base, account_type: 'agronomy', id: a.id, name: a.full_name, email: a.email, role: a.role, active: a.active, employee_id: a.employee_id })),
   ];
 }
 
@@ -111,7 +115,7 @@ export const PUT: APIRoute = async ({ request }) => {
     const supabase = getServiceClient();
     const body = await request.json().catch(() => ({}));
     const type = body.account_type as AccountType;
-    if (!(type in TABLES)) return json({ error: 'account_type must be admin, hr, terrain or sales' }, 400);
+    if (!(type in TABLES)) return json({ error: 'account_type must be admin, hr, terrain, sales or agronomy' }, 400);
     if (typeof body.account_id !== 'string' || !UUID_RE.test(body.account_id)) return json({ error: 'account_id required' }, 400);
     const employeeId = body.employee_id === null || body.employee_id === ''
       ? null

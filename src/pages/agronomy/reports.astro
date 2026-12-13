@@ -1,0 +1,11 @@
+---
+import AgroLayout from "../../layouts/AgroLayout.astro";
+import T from "../../components/agronomy/T.astro";
+---
+<AgroLayout fr="Conseils et rapports" en="Advice and reports">
+  <section class="card p-5 mb-6 no-print"><div class="flex flex-wrap gap-3 items-end mb-4"><h2 class="font-bold mr-auto"><T fr="Conseils" en="Advice" /></h2><div><label class="label" for="c-status"><T fr="Statut" en="Status" /></label><select id="c-status" class="input"></select></div><button id="c-add" data-role="data_engineer" class="btn"><i class="fas fa-plus"></i><T fr="Conseil" en="Advice" /></button></div><div id="c-list"></div></section>
+  <section class="card p-5 mb-6 no-print"><h2 class="card-title"><T fr="Rapport client" en="Client report" /></h2><div class="grid grid-cols-2 md:grid-cols-4 gap-3 items-end"><div><label class="label" for="p-project"><T fr="Projet" en="Project" /></label><select id="p-project" class="input"></select></div><div><label class="label" for="p-from"><T fr="Du" en="From" /></label><input id="p-from" type="date" class="input" /></div><div><label class="label" for="p-to"><T fr="Au" en="To" /></label><input id="p-to" type="date" class="input" /></div><div class="flex gap-2"><button id="p-go" class="btn flex-1"><T fr="Préparer" en="Prepare" /></button><button id="p-print" class="btn-2" disabled><i class="fas fa-print"></i> PDF</button></div></div>
+    <label class="label mt-4" for="p-note"><T fr="Synthèse de l’agronome" en="Agronomist’s summary" /></label><textarea id="p-note" class="input" rows="3"></textarea></section>
+  <article id="report" class="space-y-6"></article>
+</AgroLayout>
+<script>import "../../scripts/agronomy/reports";</script>

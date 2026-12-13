@@ -3,7 +3,7 @@
  * No I/O here, so it is unit-tested (src/lib/__tests__/activityDescribe.test.ts).
  */
 
-export type Portal = 'admin' | 'hr' | 'terrain' | 'sales' | 'system';
+export type Portal = 'admin' | 'hr' | 'terrain' | 'sales' | 'agronomy' | 'system';
 
 /** API prefixes whose calls are tracked, mapped to their default portal. */
 const TRACKED: Array<[string, Portal]> = [
@@ -11,6 +11,7 @@ const TRACKED: Array<[string, Portal]> = [
   ['/api/hr/', 'hr'],
   ['/api/terrain/', 'terrain'],
   ['/api/sales-agent/', 'sales'],
+  ['/api/agronomy/', 'agronomy'],
   ['/api/activity/', 'system'],
 ];
 
@@ -26,6 +27,7 @@ const SENSITIVE_GETS = [
   '/api/admin/careers/payroll-settings',
   '/api/admin/activity',
   '/api/admin/hr-staff',
+  '/api/admin/agronomy-staff',
 ];
 
 export function isSensitiveGet(pathname: string, search: URLSearchParams): boolean {
@@ -59,6 +61,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   'careers.scan-id': 'ID card scan',
   // admin
   'hr-staff': 'HR portal access',
+  'agronomy-staff': 'agronomy portal access',
   'staff-directory': 'staff account link',
   'activity': 'activity log',
   'terrain-users': 'terrain account',
@@ -86,6 +89,18 @@ const RESOURCE_LABELS: Record<string, string> = {
   'upload': 'photo',
   'profile': 'profile',
   'forgot-password': 'password reset request',
+  // agronomy
+  'plots': 'plot',
+  'cycles': 'crop cycle',
+  'records': 'field record',
+  'import': 'field data import',
+  'diagnoses': 'photo diagnosis',
+  'diagnose': 'photo diagnosis',
+  'designs': 'irrigation design',
+  'recommendations': 'recommendation',
+  'satellite': 'satellite analysis',
+  'files': 'GIS file',
+  'layers': 'imported map',
   // sales agent
   'upload-proof': 'payment proof',
   'upload-avatar': 'profile photo',
@@ -139,7 +154,7 @@ export function describe(method: string, pathname: string, body: Record<string, 
  * listed (passwords, tokens, salaries, bank accounts, free text, …) is dropped.
  */
 const SAFE_KEYS = new Set([
-  'action', 'id', 'ids', 'employee_id', 'agent_id', 'project_id', 'task_id', 'user_id', 'visit_id',
+  'action', 'id', 'ids', 'employee_id', 'agent_id', 'project_id', 'task_id', 'user_id', 'visit_id', 'plot_id', 'cycle_id', 'crop',
   'application_id', 'job_id', 'slip_id', 'slip_ids', 'sale_id', 'customer_id', 'product_id', 'order_id',
   'status', 'type', 'role', 'title', 'name', 'full_name', 'email', 'first_name', 'last_name',
   'job_title', 'department', 'permissions', 'year', 'month', 'period_year', 'period_month',

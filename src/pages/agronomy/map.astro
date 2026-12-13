@@ -1,0 +1,32 @@
+---
+import AgroLayout from "../../layouts/AgroLayout.astro";
+import T from "../../components/agronomy/T.astro";
+---
+<AgroLayout fr="Carte et satellite" en="Map and satellite">
+  <div class="grid xl:grid-cols-3 gap-6">
+    <div class="xl:col-span-2 min-w-0 space-y-3">
+      <div class="flex flex-wrap gap-2 items-center">
+        <label class="sr-only" for="m-plot">Parcelle / Plot</label><select id="m-plot" class="input !w-auto max-w-full"></select>
+        <button id="m-draw" data-role="data_engineer" class="btn"><i class="fas fa-draw-polygon"></i><T fr="Dessiner ou modifier" en="Draw or edit" /></button>
+        <button id="m-dist" class="btn-2"><i class="fas fa-ruler"></i>Distance</button>
+        <button id="m-area" class="btn-2"><i class="fas fa-vector-square"></i><T fr="Surface" en="Area" /></button>
+        <button id="m-gps" class="btn-2" aria-label="GPS"><i class="fas fa-location-crosshairs"></i></button>
+      </div>
+      <div id="m-bar"></div>
+      <div id="map" class="card h-[62vh] min-h-[380px] z-0"></div>
+      <div id="m-legend" class="text-sm"></div>
+      <section class="card p-5"><h2 class="card-title"><T fr="Évolution de la parcelle" en="Plot trend" /></h2><div id="m-trend"></div></section>
+    </div>
+    <div class="space-y-6 min-w-0">
+      <section class="card p-5"><h2 class="card-title"><T fr="Parcelle" en="Plot" /></h2><div id="m-info" class="text-sm"></div></section>
+      <section class="card p-5"><h2 class="card-title"><T fr="Sentinel-2 et cartes importées" en="Sentinel-2 and imported maps" /></h2>
+        <div id="m-fetch" data-role="data_engineer" class="mb-4"><div class="grid grid-cols-2 gap-3 mb-3"><div><label class="label" for="s-from"><T fr="Du" en="From" /></label><input id="s-from" type="date" class="input" /></div><div><label class="label" for="s-to"><T fr="Au" en="To" /></label><input id="s-to" type="date" class="input" /></div></div><button id="s-go" class="btn w-full"><i class="fas fa-satellite-dish"></i><T fr="Calculer les indices" en="Calculate indices" /></button><p id="s-status" class="text-sm mt-2" role="status"></p></div>
+        <div class="grid grid-cols-2 gap-3"><div><label class="label" for="s-scene"><T fr="Image ou carte" en="Image or map" /></label><select id="s-scene" class="input"></select></div><div><label class="label" for="s-index"><T fr="Indice" en="Index" /></label><select id="s-index" class="input"><option value="ndvi">NDVI</option><option value="ndre">NDRE</option><option value="ndmi">NDMI</option></select></div></div>
+        <div id="s-stats" class="mt-4 text-sm"></div>
+        <p class="text-xs text-gray-600 mt-4"><T fr="NDVI : vigueur. NDRE : azote et couverts denses. NDMI : eau dans le feuillage. Pixels de 10 à 20 m : utile en plein champ et plantation, pas sous serre plastique." en="NDVI: vigour. NDRE: nitrogen and dense canopies. NDMI: canopy water. 10 to 20 m pixels: useful for open field and plantations, not under plastic greenhouses." /></p>
+      </section>
+      <section id="rx" class="card p-5 hidden"><h2 class="card-title"><T fr="Zones et carte de préconisation" en="Zones and prescription map" /></h2><div id="rx-body"></div></section>
+    </div>
+  </div>
+</AgroLayout>
+<script>import "../../scripts/agronomy/map";</script>

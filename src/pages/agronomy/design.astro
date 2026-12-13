@@ -1,0 +1,29 @@
+---
+import AgroLayout from "../../layouts/AgroLayout.astro";
+import T from "../../components/agronomy/T.astro";
+---
+<AgroLayout fr="Conception irrigation" en="Irrigation design">
+  <div class="flex flex-wrap gap-2 items-end mb-4">
+    <div><label class="label" for="g-plot"><T fr="Parcelle" en="Plot" /></label><select id="g-plot" class="input"></select></div>
+    <div><label class="label" for="g-design"><T fr="Étude" en="Design" /></label><select id="g-design" class="input"></select></div>
+    <div><label class="label" for="g-name"><T fr="Nom de l’étude" en="Design name" /></label><input id="g-name" class="input" maxlength="160" /></div>
+    <button id="g-save" data-role="data_engineer" class="btn"><i class="fas fa-floppy-disk"></i><T fr="Enregistrer" en="Save" /></button>
+    <button id="g-del" data-role="data_engineer" class="btn-2" aria-label="Supprimer / Delete"><i class="fas fa-trash"></i></button>
+  </div>
+  <div class="grid xl:grid-cols-3 gap-6">
+    <div class="xl:col-span-2 min-w-0 space-y-4">
+      <div id="g-objects" class="flex flex-wrap gap-2"></div><div id="g-bar"></div>
+      <div id="gmap" class="card h-[58vh] min-h-[360px] z-0"></div>
+      <section class="card p-5"><h2 class="card-title"><T fr="Résultats" en="Results" /></h2><div id="g-results"></div></section>
+      <section class="card p-5"><h2 class="card-title"><T fr="Pression le long de la rampe la plus longue" en="Pressure along the longest lateral" /></h2><div id="g-profile"></div></section>
+    </div>
+    <div class="space-y-6 min-w-0">
+      <section class="card p-5"><form id="g-form" class="space-y-5"></form></section>
+      <section class="card p-5"><h2 class="card-title"><T fr="Exporter" en="Export" /></h2>
+        <div class="grid grid-cols-2 gap-2"><button class="btn-2" data-x="dxf">DXF (IRRICAD, AutoCAD)</button><button class="btn-2" data-x="survey"><T fr="Points topo CSV" en="Survey CSV" /></button><button class="btn-2" data-x="kml">KML</button><button class="btn-2" data-x="geojson">GeoJSON (QGIS)</button><button class="btn-2 col-span-2" data-x="bom"><T fr="Métré et calculs (Excel)" en="Bill of quantities (Excel)" /></button></div>
+        <p class="text-xs text-gray-600 mt-3"><T fr="Les plans DXF et les points topo sont en mètres UTM (WGS84). L’altitude des points est à 0 : complétez-la par un relevé de terrain. IRRICAD lit ces fichiers comme fond de plan ; le fichier natif .dez ne peut pas être créé ici." en="DXF drawings and survey points are in UTM metres (WGS84). Point elevation is 0: complete it with a field survey. IRRICAD reads these files as a background; its native .dez file cannot be created here." /></p>
+      </section>
+    </div>
+  </div>
+</AgroLayout>
+<script>import "../../scripts/agronomy/design";</script>

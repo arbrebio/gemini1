@@ -72,6 +72,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     pathname.startsWith('/admin/') ||
     pathname.startsWith('/hr/') ||
     pathname === '/hr' ||
+    pathname.startsWith('/agronomy/') ||
+    pathname === '/agronomy' ||
     pathname.startsWith('/_') ||
     pathname.includes('.') ||
     pathname === '/favicon.ico' ||

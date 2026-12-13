@@ -1,0 +1,21 @@
+---
+import AgroLayout from "../../layouts/AgroLayout.astro";
+import T from "../../components/agronomy/T.astro";
+---
+<AgroLayout fr="Calculateurs" en="Calculators">
+  <section class="card p-5 mb-6">
+    <h2 class="card-title"><T fr="Pilotage de l’irrigation (bilan hydrique FAO-56)" en="Irrigation scheduling (FAO-56 water balance)" /></h2>
+    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div class="col-span-2 md:col-span-1"><label class="label" for="w-plot"><T fr="Parcelle" en="Plot" /></label><select id="w-plot" class="input"></select></div>
+      <div><label class="label" for="w-soil"><T fr="Sol" en="Soil" /></label><select id="w-soil" class="input"></select></div>
+      <div><label class="label" for="w-root"><T fr="Racines (m)" en="Roots (m)" /></label><input id="w-root" class="input" inputmode="decimal" /></div>
+      <div><label class="label" for="w-eff"><T fr="Efficience (%)" en="Efficiency (%)" /></label><input id="w-eff" class="input" inputmode="decimal" value="90" /></div>
+      <div><label class="label" for="w-k"><T fr="Part de l’ET0 extérieure (%)" en="Share of outdoor ET0 (%)" /></label><input id="w-k" class="input" inputmode="decimal" value="100" /></div>
+      <div class="flex items-end"><button id="w-go" class="btn w-full"><i class="fas fa-cloud-sun"></i><T fr="Calculer" en="Calculate" /></button></div>
+    </div>
+    <div id="w-out" class="mt-5"></div>
+  </section>
+  <section class="card p-5 mb-6"><h2 class="card-title"><T fr="Solution nutritive" en="Nutrient solution" /></h2><div id="nutri"></div></section>
+  <div id="calcs" class="grid md:grid-cols-2 xl:grid-cols-3 gap-6"></div>
+</AgroLayout>
+<script>import "../../scripts/agronomy/tools";</script>

@@ -22,6 +22,7 @@ Disallow: /sales-agent/
 Disallow: /terrain/
 Disallow: /*/terrain/
 Disallow: /hr/
+Disallow: /agronomy/
 Disallow: /careers/portal/
 Disallow: /*/careers/portal/
 Disallow: /careers/payslip-view/
