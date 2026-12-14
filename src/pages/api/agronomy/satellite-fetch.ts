@@ -2,13 +2,14 @@ export const prerender = false;
 
 /**
  * POST /api/agronomy/satellite-fetch { plot_id, from, to } — finds recent
- * Sentinel-2 images of a plot, calculates NDVI / NDRE / NDMI for up to 4 new
+ * Sentinel-2 images of a plot, calculates NDVI / NDRE / SAVI / NDWI / NDMI for up to 4 new
  * dates per call and stores them.
  */
 
 import type { APIRoute } from 'astro';
 import { requireAgronomy, json } from '../../../lib/staff';
 import { computeIndices, findScenes } from '../../../lib/agronomy/sentinel';
+import { INDEX_KEYS } from '../../../lib/agronomy/indices';
 import { polygonArea, type LonLat } from '../../../lib/agronomy/geo';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/, PER_CALL = 4, MIN_CLEAR = 60;
@@ -26,9 +27,10 @@ export const POST: APIRoute = async ({ request }) => {
     if (!ring || ring.length < 3) return json({ error: 'Draw the plot outline on the map first' }, 400);
     if (polygonArea(ring) < 900) return json({ error: 'The plot is too small for 10 m satellite pixels (minimum about 900 m²)' }, 400);
 
-    const [scenes, { data: known, error: e2 }] = await Promise.all([findScenes(ring, b.from, b.to, 70), auth.supabase.from('agro_satellite').select('scene_id').eq('plot_id', plot.id)]);
+    const [scenes, { data: known, error: e2 }] = await Promise.all([findScenes(ring, b.from, b.to, 70), auth.supabase.from('agro_satellite').select('scene_id, stats').eq('plot_id', plot.id)]);
     if (e2) throw e2;
-    const have = new Set((known ?? []).map((k) => k.scene_id)), fresh = scenes.filter((s) => !have.has(s.id));
+    // Images calculated before an index was added are calculated again.
+    const have = new Set((known ?? []).filter((k) => INDEX_KEYS.every((i) => i in (k.stats ?? {}))).map((k) => k.scene_id)), fresh = scenes.filter((s) => !have.has(s.id));
     const added: string[] = [], cloudy: string[] = [], failed: string[] = [];
     const skip = new Set(Array.isArray(b.skip) ? b.skip.map(String) : []);
     const batch = fresh.filter((s) => !skip.has(s.id)).slice(0, PER_CALL);

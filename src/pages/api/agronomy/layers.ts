@@ -27,7 +27,7 @@ export const POST: APIRoute = async ({ request }) => {
     const scene_id = `import:${createHash('sha256').update(`${label.toLowerCase()}|${acquired_on}`).digest('hex').slice(0, 24)}`;
     const { data, error } = await auth.supabase.from('agro_satellite').upsert({
       plot_id, scene_id, acquired_at: `${acquired_on}T00:00:00Z`, clear_pct: coverage, created_by: auth.userId,
-      stats: { ndvi: null, ndre: null, ndmi: null, custom: { ...stats, label, unit: unit ?? null } }, grid: { ...grid, custom: values },
+      stats: { custom: { ...stats, label, unit: unit ?? null } }, grid: { ...grid, custom: values },
     }, { onConflict: 'plot_id,scene_id' }).select('id').single();
     if (error) throw error;
     return json({ id: data.id }, 201);

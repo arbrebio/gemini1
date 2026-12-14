@@ -1,13 +1,16 @@
-import { $, L, api, busy, confirmDelete, download, esc, fail, fmt, fmtDate, list, numVal, pick, plotOptions, start, SYSTEMS, toast, today, val, type Plot } from './core';
+import { $, L, lang, api, busy, confirmDelete, download, esc, fail, fmt, fmtDate, list, numVal, pick, plotOptions, start, SYSTEMS, toast, today, val, type Plot } from './core';
 import { lineChart } from './charts';
 import { createMap, draw, Lf, ll, position } from './geomap';
 import { cropById } from '../../lib/agronomy/crops';
-import { cellRing, managementZones, prescription, type Grid, type IndexStats } from '../../lib/agronomy/indices';
+import { cellRing, INDEX_KEYS, INDICES, prescription, type Grid, type IndexKey } from '../../lib/agronomy/indices';
+import { balancedRates, meanGrid, zoning, type Zoning } from '../../lib/agronomy/vra';
+import { qgisPack, rampOf, vraPack, ZONE_COLOURS, type Dataset, type SceneRow } from '../../lib/agronomy/exports';
+import { RATE_UNITS } from '../../lib/agronomy/gis/write';
 import { centre, lineLength, perimeter, polygonArea, selfIntersects, toGeoJSON, toKML, toUtm, type LonLat, type Shape } from '../../lib/agronomy/geo';
-import { toCSV } from '../../lib/agronomy/sheets';
+import { zip } from '../../lib/agronomy/sheets';
 
-type Index = 'ndvi' | 'ndre' | 'ndmi' | 'custom';
-interface Scene { id: string; plot_id: string; acquired_at: string; clear_pct: number; stats: Record<'ndvi' | 'ndre' | 'ndmi', IndexStats | null> & { custom?: (IndexStats & { label: string; unit: string | null }) | null }; grid?: Omit<Grid, 'values'> & Record<Index, (number | null)[]> }
+type Index = IndexKey | 'custom';
+type Scene = SceneRow;
 const app = await start();
 const q = new URLSearchParams(location.search).get('plot');
 let plot: Plot | undefined = app.plot(q) ?? app.plots.find((p) => p.boundary) ?? app.plots[0], scenes: Scene[] = [], scene: Scene | null = null, stopDraw: (() => void) | null = null;
@@ -36,53 +39,110 @@ $('m-info').addEventListener('click', (e) => {
 });
 
 // ── Satellite ─────────────────────────────────────────────────────────────
-const RAMP = ['#f7fcf0', '#c9eac3', '#8fd19e', '#4eb36f', '#238b45', '#00441b'], ZONE3 = ['#d9f0d3', '#5aae61', '#00441b'];
-const shade = (v: number, a: number, b: number) => RAMP[Math.max(0, Math.min(RAMP.length - 1, Math.floor(((v - a) / (b - a || 1)) * RAMP.length)))];
+const shade = (ramp: string[], v: number, a: number, b: number) => ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(((v - a) / (b - a || 1)) * ramp.length)))];
 const sw = (c: string, t: string) => `<span class="inline-flex items-center gap-1.5 mr-4"><i class="inline-block w-4 h-3 rounded-sm border border-gray-300" style="background:${c}"></i>${t}</span>`;
-let zoned: ReturnType<typeof managementZones> = null, zoneView = false;
+let zoned: Zoning | null = null, zoneGrid: Grid | null = null, zoneView = false;
 // An imported map (yield, soil, drone image…) has a single layer instead of the three Sentinel indices.
 const index = (): Index => (scene?.stats.custom ? 'custom' : (val('s-index') as Index));
 const title = () => (scene?.stats.custom ? scene.stats.custom.label + (scene.stats.custom.unit ? ` (${scene.stats.custom.unit})` : '') : index().toUpperCase());
-const grid = (): Grid | null => (scene?.grid?.[index()] ? { ...scene.grid, values: scene.grid[index()] } : null);
+const gridOf = (s: Scene | null, k: Index): Grid | null => (s?.grid?.[k] ? { ...s.grid, values: s.grid[k]! } : null);
+const grid = () => gridOf(scene, index());
 function paint() {
   cells.clearLayers(); $('m-legend').innerHTML = '';
   const g = grid(), st = scene?.stats[index()];
   if (!g || !st) return;
+  const ramp = rampOf(index()), colours = zoned ? ZONE_COLOURS[zoned.counts.length] : [];
+  if (zoneView && zoned && zoneGrid) {
+    const z = zoned, zg = zoneGrid;
+    z.zones.forEach((k, i) => { if (k != null) Lf.polygon(ll(cellRing(zg, i)), { stroke: false, fillColor: colours[k], fillOpacity: 0.85 }).bindTooltip(`Zone ${k + 1}${zg.values[i] != null ? ` · ${fmt(zg.values[i], 3)}` : ''}`).addTo(cells); });
+    $('m-legend').innerHTML = colours.map((c, i) => sw(c, `Zone ${i + 1}${i === 0 ? L(' (valeurs faibles)', ' (low values)') : i === colours.length - 1 ? L(' (valeurs fortes)', ' (high values)') : ''}`)).join('');
+    return;
+  }
   const a = st.min, b = st.max;
-  g.values.forEach((v, i) => {
-    if (v == null) return;
-    const z = zoned?.zones[i];
-    Lf.polygon(ll(cellRing(g, i)), { stroke: false, fillColor: zoneView && z != null ? ZONE3[z] : shade(v, a, b), fillOpacity: 0.8 }).bindTooltip(`${esc(title())} ${fmt(v, 3)}${z != null ? ` · Zone ${z + 1}` : ''}`).addTo(cells);
-  });
-  $('m-legend').innerHTML = zoneView ? ZONE3.map((c, i) => sw(c, `Zone ${i + 1} ${[L('(faible)', '(weak)'), L('(moyenne)', '(medium)'), L('(forte)', '(strong)')][i]}`)).join('') : `<b class="mr-3">${esc(title())}</b>` + RAMP.map((c, i) => sw(c, `${fmt(a + ((b - a) * i) / RAMP.length, 2)} – ${fmt(a + ((b - a) * (i + 1)) / RAMP.length, 2)}`)).join('');
+  g.values.forEach((v, i) => { if (v != null) Lf.polygon(ll(cellRing(g, i)), { stroke: false, fillColor: shade(ramp, v, a, b), fillOpacity: 0.8 }).bindTooltip(`${esc(title())} ${fmt(v, 3)}`).addTo(cells); });
+  $('m-legend').innerHTML = `<b class="mr-3">${esc(title())}</b>` + ramp.map((c, i) => sw(c, `${fmt(a + ((b - a) * i) / ramp.length, 2)} – ${fmt(a + ((b - a) * (i + 1)) / ramp.length, 2)}`)).join('');
 }
 function stats() {
   const st = scene?.stats[index()], g = grid();
   $('s-stats').innerHTML = !scene ? `<p class="text-gray-600">${L('Aucune image calculée pour cette parcelle.', 'No image calculated for this plot.')}</p>` : !st ? `<p>${L('Indice indisponible sur cette image.', 'Index not available for this image.')}</p>`
-    : `<dl class="grid grid-cols-2 gap-y-1"><dt class="text-gray-600">${L('Moyenne', 'Mean')}</dt><dd class="font-semibold">${fmt(st.mean, 3)}</dd><dt class="text-gray-600">${L('Médiane', 'Median')}</dt><dd>${fmt(st.median, 3)}</dd><dt class="text-gray-600">P10 – P90</dt><dd>${fmt(st.p10, 3)} – ${fmt(st.p90, 3)}</dd><dt class="text-gray-600">${L('Hétérogénéité (CV)', 'Variability (CV)')}</dt><dd>${st.cv == null ? '–' : `${fmt(st.cv, 1)} %`}</dd><dt class="text-gray-600">${scene.stats.custom ? L('Couverture', 'Coverage') : L('Pixels clairs', 'Clear pixels')}</dt><dd>${fmt(scene.clear_pct, 0)} %</dd></dl>${scene.stats.custom && app.canEdit ? `<button class="btn-2 mt-3" data-del-layer><i class="fas fa-trash"></i>${L('Retirer cette carte', 'Remove this map')}</button>` : ''}`;
+    : `<dl class="grid grid-cols-2 gap-y-1"><dt class="text-gray-600">${L('Moyenne', 'Mean')}</dt><dd class="font-semibold">${fmt(st.mean, 3)}</dd><dt class="text-gray-600">${L('Médiane', 'Median')}</dt><dd>${fmt(st.median, 3)}</dd><dt class="text-gray-600">P10 – P90</dt><dd>${fmt(st.p10, 3)} – ${fmt(st.p90, 3)}</dd><dt class="text-gray-600">${L('Hétérogénéité (CV)', 'Variability (CV)')}</dt><dd>${st.cv == null ? '–' : `${fmt(st.cv, 1)} %`}</dd><dt class="text-gray-600">${scene.stats.custom ? L('Couverture', 'Coverage') : L('Pixels clairs', 'Clear pixels')}</dt><dd>${fmt(scene.clear_pct, 0)} %</dd></dl>${scene.stats.custom ? '' : `<p class="text-xs text-gray-600 mt-3"><b>${index().toUpperCase()}</b> = ${INDICES[index() as IndexKey].bands}. ${INDICES[index() as IndexKey][lang]}.</p>`}<button class="btn-2 mt-3" data-tif><i class="fas fa-download"></i>GeoTIFF (QGIS)</button> ${scene.stats.custom && app.canEdit ? `<button class="btn-2 mt-3" data-del-layer><i class="fas fa-trash"></i>${L('Retirer cette carte', 'Remove this map')}</button>` : ''}`;
   $('s-index').parentElement!.classList.toggle('hidden', !!scene?.stats.custom);
-  zoned = g ? managementZones(g, 3) : null; zoneView = false;
-  $('rx').classList.toggle('hidden', !zoned);
-  if (!zoned || !g) return;
-  $('rx-body').innerHTML = `<p class="text-sm text-gray-700 mb-3">${L('La parcelle est partagée en trois classes d’effectif égal selon l’indice affiché. Vérifiez la cause des écarts sur place avant de moduler une dose.', 'The plot is split into three equal-sized classes of the displayed index. Check the cause of differences on site before varying a rate.')}</p>
-    <label class="inline-flex items-center gap-2 text-sm mb-3"><input id="rx-view" type="checkbox"/> ${L('Afficher les zones sur la carte', 'Show zones on the map')}</label>
-    <div class="grid grid-cols-2 gap-3"><div><label class="label" for="rx-name">${L('Intrant', 'Input')}</label><input id="rx-name" class="input" value="N"/></div><div><label class="label" for="rx-unit">${L('Unité', 'Unit')}</label><select id="rx-unit" class="input"><option>kg/ha</option><option>L/ha</option><option>m³/ha</option></select></div></div>
-    <div class="grid grid-cols-3 gap-3 mt-3">${[0, 1, 2].map((i) => `<div><label class="label" for="rx-${i}">${L('Dose zone', 'Rate zone')} ${i + 1}</label><input id="rx-${i}" class="input" inputmode="decimal"/></div>`).join('')}</div><div id="rx-out" class="text-sm mt-4"></div><div class="flex flex-wrap gap-2 mt-3"><button class="btn-2" id="rx-geo">GeoJSON (QGIS)</button><button class="btn-2" id="rx-csv">CSV</button></div>`;
-  const rates = () => [0, 1, 2].map((i) => numVal(`rx-${i}`));
-  const out = () => {
-    const r = rates();
-    if (r.some((x) => x == null || x < 0)) { $('rx-out').innerHTML = `<p class="text-gray-600">${L('Entrez une dose par zone.', 'Enter one rate per zone.')}</p>`; return null; }
-    const p = prescription(zoned!.counts, g.pixel, r as number[]), u = val('rx-unit').split('/')[0];
-    $('rx-out').innerHTML = `<table class="tbl"><thead><tr><th>Zone</th><th class="num">ha</th><th class="num">${esc(val('rx-unit'))}</th><th class="num">Total (${u})</th></tr></thead><tbody>${p.zones.map((z) => `<tr><td>${z.zone + 1}</td><td class="num">${fmt(z.areaHa, 2)}</td><td class="num">${fmt(z.rate)}</td><td class="num">${fmt(z.quantity)}</td></tr>`).join('')}<tr class="font-semibold"><td>Total</td><td class="num">${fmt(p.areaHa, 2)}</td><td></td><td class="num">${fmt(p.total)}</td></tr></tbody></table>${plot?.area_m2 && p.areaHa * 10_000 < plot.area_m2 * 0.9 ? `<p class="text-amber-800 mt-2">${L('Les pixels valides couvrent moins de 90 % de la parcelle : ajustez la quantité à la surface réelle.', 'Valid pixels cover less than 90% of the plot: adjust the quantity to the real area.')}</p>` : ''}`;
+  zoned = null; zoneGrid = null; zoneView = false;
+  $('rx').classList.toggle('hidden', !g);
+  if (g) zonePanel(); else $('rx-body').innerHTML = '';
+}
+// ── Zoning and variable-rate application ──────────────────────────────────
+function zonePanel() {
+  const s0 = scene!, several = !s0.stats.custom && scenes.filter((s) => s.stats[index()]).length > 1;
+  const opt = (v: string, t: string, on = false) => `<option value="${v}" ${on ? 'selected' : ''}>${t}</option>`, field = (id: string, label: string, body: string) => `<div><label class="label" for="${id}">${label}</label>${body}</div>`;
+  $('rx-body').innerHTML = `<div class="grid grid-cols-2 gap-3">
+      ${field('z-src', L('Source', 'Source'), `<select id="z-src" class="input">${opt('one', L('Image affichée', 'Displayed image'), true)}${several ? opt('all', L('Moyenne de toutes les dates', 'Mean of all dates')) : ''}</select>`)}
+      ${field('z-k', L('Nombre de zones', 'Number of zones'), `<select id="z-k" class="input">${[2, 3, 4, 5].map((k) => opt(String(k), String(k), k === 3)).join('')}</select>`)}
+      ${field('z-m', L('Méthode', 'Method'), `<select id="z-m" class="input">${opt('kmeans', L('K-means (seuils naturels)', 'K-means (natural limits)'), true)}${opt('quantile', L('Surfaces égales', 'Equal areas'))}</select>`)}
+      ${field('z-min', L('Zone minimale (ha)', 'Smallest patch (ha)'), `<input id="z-min" class="input" inputmode="decimal" value="${String(defaultPatch()).replace('.', L(',', '.'))}"/>`)}</div>
+    <label class="inline-flex items-center gap-2 text-sm my-3"><input id="rx-view" type="checkbox"/> ${L('Afficher les zones sur la carte', 'Show zones on the map')}</label>
+    <div id="z-out" class="text-sm overflow-x-auto"></div>
+    <div id="rx-form" class="mt-5 border-t pt-4"><h3 class="font-semibold mb-2">${L('Modulation des doses (VRA)', 'Variable-rate application (VRA)')}</h3>
+      <div class="grid grid-cols-2 gap-3">${field('rx-name', L('Intrant', 'Input'), '<input id="rx-name" class="input" value="N"/>')}${field('rx-unit', L('Unité', 'Unit'), `<select id="rx-unit" class="input">${Object.keys(RATE_UNITS).map((u) => opt(u, u === 'plants/ha' ? L('plants/ha', 'plants/ha') : u)).join('')}</select>`)}
+        ${field('rx-mean', L('Dose moyenne', 'Mean rate'), '<input id="rx-mean" class="input" inputmode="decimal"/>')}${field('rx-var', L('Variation (± %)', 'Variation (± %)'), '<input id="rx-var" class="input" inputmode="decimal" value="20"/>')}</div>
+      <div class="mt-3">${field('rx-more', L('Dose plus forte sur', 'Higher rate on'), `<select id="rx-more" class="input">${opt('low', L('les zones faibles (corriger un manque)', 'low zones (correct a shortage)'))}${opt('high', L('les zones fortes (suivre le potentiel)', 'high zones (follow the potential)'))}</select>`)}</div>
+      <button class="btn-2 mt-3" id="rx-fill"><i class="fas fa-calculator"></i>${L('Proposer les doses', 'Suggest rates')}</button>
+      <div id="rx-rates" class="grid grid-cols-3 gap-3 mt-3"></div><div id="rx-out" class="text-sm mt-4 overflow-x-auto"></div>
+      <p class="text-xs text-gray-600 mt-3">${L('Vérifiez la cause des écarts sur place avant de moduler : un indice faible peut venir d’un manque d’eau, d’une maladie ou du sol.', 'Check the cause of differences on site before varying a rate: a low index can come from lack of water, disease or soil.')}</p>
+      <button class="btn mt-3 w-full" id="rx-zip"><i class="fas fa-download"></i>${L('Télécharger la carte (Shapefile, ISOXML, QGIS)', 'Download the map (Shapefile, ISOXML, QGIS)')}</button></div>`;
+  const rates = () => (zoned ? zoned.counts.map((_, i) => numVal(`rx-${i}`)) : []);
+  const out = (): number[] | null => {
+    const r = rates(), z = zoned, g = zoneGrid;
+    if (!z || !g || !r.length || r.some((x) => x == null || x < 0)) { $('rx-out').innerHTML = `<p class="text-gray-600">${L('Entrez une dose par zone, ou une dose moyenne puis « Proposer les doses ».', 'Enter one rate per zone, or a mean rate then "Suggest rates".')}</p>`; return null; }
+    const p = prescription(z.counts, g.pixel, r as number[]), u = RATE_UNITS[val('rx-unit')].total;
+    $('rx-out').innerHTML = `<table class="tbl"><thead><tr><th>Zone</th><th class="num">ha</th><th class="num">${esc(val('rx-unit'))}</th><th class="num">Total (${esc(u)})</th></tr></thead><tbody>${p.zones.map((x) => `<tr><td>${x.zone + 1}</td><td class="num">${fmt(x.areaHa, 2)}</td><td class="num">${fmt(x.rate)}</td><td class="num">${fmt(x.quantity)}</td></tr>`).join('')}<tr class="font-semibold"><td>Total</td><td class="num">${fmt(p.areaHa, 2)}</td><td class="num">${fmt(p.areaHa ? p.total / p.areaHa : 0)}</td><td class="num">${fmt(p.total)}</td></tr></tbody></table>${plot?.area_m2 && Math.abs((p.areaHa * 10_000) / plot.area_m2 - 1) > 0.1 ? `<p class="text-amber-800 mt-2">${L('La surface des pixels diffère de plus de 10 % de la surface de la parcelle : ajustez la quantité à acheter.', 'The pixel area differs by more than 10% from the plot area: adjust the quantity to buy.')}</p>` : ''}`;
     return r as number[];
   };
-  $('rx-body').oninput = () => out(); out();
+  const build = async () => {
+    let g = grid(), note = '';
+    if (val('z-src') === 'all') {
+      const k = index(), own = scenes.filter((s) => !s.stats.custom && s.stats[k]);
+      for (const s of own) if (!s.grid) s.grid = (await api<{ rows: Scene[] }>(`satellite?id=${s.id}`)).rows[0]?.grid;
+      if (scene !== s0 || index() !== k) return; // another image was chosen meanwhile
+      const m = meanGrid(own.map((s) => gridOf(s, k)).filter((x): x is Grid => !!x));
+      if (m) { g = m.grid; note = L(`${m.used} dates combinées. `, `${m.used} dates combined. `); }
+    }
+    const min = numVal('z-min');
+    zoneGrid = g; zoned = g ? zoning(g, { k: Number(val('z-k')), method: val('z-m') as 'kmeans' | 'quantile', minHa: min != null && min >= 0 ? min : 0, boundary: plot?.boundary }) : null;
+    const z = zoned;
+    $('rx-form').classList.toggle('hidden', !z);
+    $('z-out').innerHTML = !z || !g ? `<p class="text-gray-600">${L('Pas assez de pixels différents pour créer ces zones.', 'Not enough different pixels to create these zones.')}</p>`
+      : `<table class="tbl"><thead><tr><th>Zone</th><th class="num">ha</th><th class="num">%</th><th class="num">${esc(title())}</th></tr></thead><tbody>${z.counts.map((n, i) => `<tr><td>${i + 1}</td><td class="num">${fmt((n * g!.pixel ** 2) / 10_000, 2)}</td><td class="num">${fmt((100 * n) / z.counts.reduce((a, b) => a + b, 0), 0)}</td><td class="num">${fmt(z.means[i], 3)}</td></tr>`).join('')}</tbody></table>
+        <p class="text-xs text-gray-600 mt-2">${note}${L(`Les zones expliquent ${fmt(100 * z.r2, 0)} % des écarts de la parcelle.`, `The zones explain ${fmt(100 * z.r2, 0)}% of the plot’s variability.`)}${z.filled ? ' ' + L(`${z.filled} pixel(s) sans valeur ont pris la zone voisine.`, `${z.filled} pixel(s) without a value took the neighbouring zone.`) : ''}</p>`;
+    const old = rates();
+    $('rx-rates').innerHTML = z ? z.counts.map((_, i) => field(`rx-${i}`, `${L('Dose zone', 'Rate zone')} ${i + 1}`, `<input id="rx-${i}" class="input" inputmode="decimal"/>`)).join('') : '';
+    if (z && old.length === z.counts.length) old.forEach((x, i) => { if (x != null) $<HTMLInputElement>(`rx-${i}`).value = String(x).replace('.', L(',', '.')); });
+    out(); paint();
+  };
+  for (const id of ['z-src', 'z-k', 'z-m', 'z-min']) $(id).addEventListener('change', () => void build().catch(fail));
+  $('rx-form').oninput = () => out();
   $('rx-view').addEventListener('change', (e) => { zoneView = (e.target as HTMLInputElement).checked; paint(); });
-  const layer = scene!.stats.custom?.label ?? index(), name = `${plot!.code}-${scene!.acquired_at.slice(0, 10)}-${layer}`;
-  const rows = (r: number[]) => g.values.flatMap((v, i) => (v == null ? [] : [{ ring: cellRing(g, i), v, z: zoned!.zones[i]!, rate: r[zoned!.zones[i]!] }]));
-  $('rx-geo').addEventListener('click', () => { const r = out(); if (r) download(`${name}.geojson`, JSON.stringify(toGeoJSON(rows(r).map((x) => ({ layer: 'prescription', name: `Zone ${x.z + 1}`, kind: 'polygon', coords: x.ring, props: { zone: x.z + 1, [layer]: x.v, rate: x.rate, unit: val('rx-unit'), product: val('rx-name') } })))), 'application/geo+json'); else toast(L('Entrez une dose par zone.', 'Enter one rate per zone.'), false); });
-  $('rx-csv').addEventListener('click', () => { const r = out(); if (r) download(`${name}.csv`, '﻿' + toCSV([['lon', 'lat', 'zone', layer, `${val('rx-name')} (${val('rx-unit')})`], ...rows(r).map((x) => { const c = centre(x.ring); return [c[0].toFixed(7), c[1].toFixed(7), x.z + 1, x.v, x.rate]; })]), 'text/csv'); else toast(L('Entrez une dose par zone.', 'Enter one rate per zone.'), false); });
+  $('rx-fill').addEventListener('click', () => {
+    const m = numVal('rx-mean'), v = numVal('rx-var');
+    if (m == null || m < 0 || v == null || v < 0 || v > 100) return toast(L('Entrez une dose moyenne et une variation de 0 à 100 %.', 'Enter a mean rate and a variation from 0 to 100%.'), false);
+    const dec = val('rx-unit') === 'plants/ha' ? 0 : m < 10 ? 2 : 1;
+    balancedRates(zoned!.counts, m, v, val('rx-more') as 'low' | 'high').forEach((x, i) => { $<HTMLInputElement>(`rx-${i}`).value = String(Number(x.toFixed(dec))).replace('.', L(',', '.')); });
+    out();
+  });
+  $('rx-zip').addEventListener('click', () => {
+    const r = out();
+    if (!r) return toast(L('Entrez une dose par zone.', 'Enter one rate per zone.'), false);
+    if (!val('rx-name')) return toast(L('Indiquez l’intrant.', 'Enter the input.'), false);
+    const layer = (s0.stats.custom?.label ?? index().toUpperCase()) + (val('z-src') === 'all' ? L(' (moyenne des dates)', ' (mean of dates)') : ''), date = s0.acquired_at.slice(0, 10), p = plot!;
+    try {
+      const pack = vraPack({ task: { plot: { code: p.code, name: p.name, area_m2: p.area_m2, boundary: p.boundary! }, farm: app.project(p.project_id)?.client_name || app.project(p.project_id)?.name || 'Arbre Bio Africa', product: val('rx-name'), unit: val('rx-unit') }, grid: zoneGrid!, zoning: zoned!, rates: r, layer, date }, lang);
+      download(`${p.code}-${date}-${val('rx-name')}-VRA.zip`, zip(pack) as BlobPart, 'application/zip');
+    } catch (e) { fail(e instanceof Error && /ISOBUS/.test(e.message) ? new Error(L('Dose trop élevée pour un terminal ISOBUS : vérifiez l’unité.', 'Rate too high for an ISOBUS terminal: check the unit.')) : e); }
+  });
+  void build().catch(fail);
 }
+/** About four 10 m pixels on small plots, up to half a hectare on large ones. */
+const defaultPatch = () => Math.min(0.5, Math.max(0.04, Math.round(((plot?.area_m2 ?? 0) / 10_000) * 2) / 100));
 async function openScene(id: string) {
   const want = scenes.find((s) => s.id === id) ?? null;
   scene = want;
@@ -95,7 +155,7 @@ async function loadScenes() {
   scenes = []; scene = null; cells.clearLayers();
   if (id) { const rows = await list<Scene>('satellite', { plot_id: id }); if (plot?.id !== id) return; scenes = rows; }
   $('s-scene').innerHTML = scenes.map((s) => `<option value="${s.id}">${fmtDate(s.acquired_at)} ${s.stats.custom ? `· ${esc(s.stats.custom.label)}` : `(${fmt(s.clear_pct, 0)} %)`}</option>`).join('');
-  lineChart($('m-trend'), (['ndvi', 'ndre', 'ndmi'] as const).map((k) => ({ name: k.toUpperCase(), points: scenes.filter((s) => s.stats[k]).map((s) => [Date.parse(s.acquired_at), s.stats[k]!.mean] as [number, number]) })), { label: L('Indices moyens', 'Mean indices') });
+  lineChart($('m-trend'), INDEX_KEYS.map((k) => ({ name: k.toUpperCase(), points: scenes.filter((s) => s.stats[k]).map((s) => [Date.parse(s.acquired_at), s.stats[k]!.mean] as [number, number]) })), { label: L('Indices moyens', 'Mean indices') });
   const want = new URLSearchParams(location.search).get('scene');
   await openScene(($<HTMLSelectElement>('s-scene').value = scenes.find((s) => s.id === want)?.id ?? scenes[0]?.id ?? ''));
 }
@@ -108,6 +168,12 @@ async function select(id: string) {
 $('m-plot').addEventListener('change', () => void select(val('m-plot')));
 $('s-scene').addEventListener('change', () => void openScene(val('s-scene')).catch(fail));
 $('s-stats').addEventListener('click', async (e) => { if (scene?.stats.custom && (e.target as HTMLElement).closest('[data-del-layer]') && (await confirmDelete(`« ${scene.stats.custom.label} »`, 'satellite', scene.id))) await loadScenes().catch(fail); });
+$('s-stats').addEventListener('click', (e) => {
+  if (!scene || !plot || !(e.target as HTMLElement).closest('[data-tif]')) return;
+  const project = app.project(plot.project_id), d: Dataset = { projects: project ? [project] : [], plots: [plot], cycles: app.cycles, records: [], scenes: [scene], today: today() };
+  download(`${plot.code}-${scene.acquired_at.slice(0, 10)}-QGIS.zip`, zip(qgisPack(d, lang)) as BlobPart, 'application/zip');
+});
+$('s-index').innerHTML = INDEX_KEYS.map((k) => `<option value="${k}">${k.toUpperCase()}</option>`).join('');
 $('s-index').addEventListener('change', () => { stats(); paint(); });
 
 if (app.canEdit) {
