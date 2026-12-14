@@ -117,17 +117,21 @@ export function waterNeed(c: Context, date: string, adjustPct = 0): WaterNeed {
   if (w.source === 'normal') notes.push({ fr: 'ET0 du jour estimée par la moyenne mensuelle (pas encore de mesure).', en: 'Today’s ET0 is the monthly mean (no reading yet).' });
   if (c.plot.irrigation === 'none') return { ...out, status: 'rainfed' };
 
-  let net = etc;
-  if (c.plot.system === 'soilless') net = etc; // no reserve: replaced every day
-  else {
-    const soil = c.plot.soil ? SOIL_WATER[c.plot.soil] : undefined, water = c.records.filter((r) => r.type === 'irrigation' && r.status !== 'rejected' && r.derived.depth_mm != null);
-    const applied = new Map<string, number>();
-    water.forEach((r) => applied.set(r.recorded_at.slice(0, 10), (applied.get(r.recorded_at.slice(0, 10)) ?? 0) + r.derived.depth_mm * (s.efficiency / 100) * (1 - s.leaching)));
+  // Water that reached the roots, by day.
+  const applied = new Map<string, number>(), useful = (s.efficiency / 100) * (1 - s.leaching) * (1 - s.drain / 100);
+  for (const r of c.records) if (r.type === 'irrigation' && r.status !== 'rejected' && r.derived.depth_mm != null) { const d = r.recorded_at.slice(0, 10); applied.set(d, (applied.get(d) ?? 0) + r.derived.depth_mm * useful); }
+  let net = etc; // soilless: no reserve, replaced every day
+  if (c.plot.system !== 'soilless') {
+    const soil = c.plot.soil ? SOIL_WATER[c.plot.soil] : undefined, first = [...applied.keys()].filter((d) => d >= c.cycle.planted_on && d < date).sort()[0];
     if (!soil) notes.push({ fr: 'Texture du sol inconnue : la dose remplace seulement la consommation du jour.', en: 'Soil texture unknown: the dose only replaces today’s use.' });
-    else if (day > 3 && ![...applied.keys()].some((d) => d >= c.cycle.planted_on && d < date)) notes.push({ fr: 'Aucun arrosage enregistré depuis la plantation : le déficit du sol est inconnu, la dose remplace la consommation du jour.', en: 'No irrigation recorded since planting: the soil deficit is unknown, the dose replaces today’s use.' });
+    else if (day > 3 && !first) notes.push({ fr: 'Aucun arrosage enregistré depuis la plantation : le déficit du sol est inconnu, la dose remplace la consommation du jour.', en: 'No irrigation recorded since planting: the soil deficit is unknown, the dose replaces today’s use.' });
     else {
-      let dr = 0, gaps = 0; // the plot is taken to be at field capacity on the first day of the balance
-      for (let n = Math.max(1, day - BALANCE_DAYS), d = addDays(c.cycle.planted_on, n - 1); d < date; d = addDays(d, 1), n++) {
+      // The plot is taken to be at field capacity on the first day of the balance. When records start late,
+      // the balance starts with them: earlier irrigation is unknown, not absent.
+      const late = first ? dayNumber(c.cycle, first) : 1;
+      let dr = 0, gaps = 0;
+      if (late > 3) notes.push({ fr: `Bilan du sol calculé à partir du premier arrosage enregistré (${first}).`, en: `Soil balance calculated from the first recorded irrigation (${first}).` });
+      for (let n = Math.max(1, day - BALANCE_DAYS, late > 3 ? late : 1), d = addDays(c.cycle.planted_on, n - 1); d < date; d = addDays(d, 1), n++) {
         const x = at(d), depth = rootDepth(s.crop, n), taw = totalAvailableWater(soil.fc, soil.wp, depth), e = (x.et0 ?? 0) * s.etFactor * kcOnDay(s.crop, n), raw = taw * adjustedP(s.crop.p, e);
         const ks = dr <= raw ? 1 : Math.max(0, (taw - dr) / (taw - raw)), rain = c.plot.system === 'open_field' ? x.rain ?? 0 : 0;
         if (c.plot.system === 'open_field' && x.rain == null) gaps++;
@@ -139,11 +143,14 @@ export function waterNeed(c: Context, date: string, adjustPct = 0): WaterNeed {
       if (!drip && dr + etc < raw) return { ...out, status: 'wait', netMm: 0, grossMm: 0, m3: 0, lPerPlant: 0, minutes: 0 };
       // Drip refills a little every day; a large deficit is spread, so that one day never exceeds the easily available water.
       net = drip ? Math.min(dr + etc, Math.max(raw, etc)) : dr + etc;
-      const today = applied.get(date) ?? 0;
-      if (today) { net = Math.max(0, net - today); notes.push({ fr: 'L’arrosage déjà enregistré aujourd’hui est déduit.', en: 'Water already recorded today is deducted.' }); }
     }
   }
   net *= 1 + adjustPct / 100;
+  const given = applied.get(date) ?? 0;
+  if (given) {
+    net = net - given < 0.05 ? 0 : net - given; // less than 0.05 mm is rounding, not a need
+    notes.push({ fr: 'L’arrosage déjà enregistré aujourd’hui est déduit.', en: 'Water already recorded today is deducted.' });
+  }
   const gross = net / (s.efficiency / 100) / (1 - s.leaching) / (1 - s.drain / 100), m3 = s.area ? (gross * s.area) / 1000 : null, l = m3 != null && s.plants ? (m3 * 1000) / s.plants : null, p = c.cycle.plan;
   return { ...out, status: net > 0 ? 'apply' : 'wait', netMm: net, grossMm: gross, m3, lPerPlant: l, minutes: l != null && p?.emitter_lh && p.emitters_per_plant ? (60 * l) / (p.emitter_lh * p.emitters_per_plant) : null };
 }
