@@ -60,6 +60,19 @@ describe('water need', () => {
     expect(waterNeed(ctx({ plot: { system: 'soilless', soil: null }, plan: { greenhouse_factor: 1, drain_pct: 25 } }), '2026-03-01').grossMm).toBeCloseTo(3 / 0.9 / 0.75, 9);
     expect(waterNeed(ctx({ records: [rec('irrigation', '2026-03-01', { volume_m3: 50 }, { depth_mm: 10 })] }), '2026-03-01').status).toBe('wait');
   });
+  it('deducts the first irrigation ever recorded, whatever the soil and system', () => {
+    for (const plot of [{}, { soil: null }, { system: 'soilless', soil: null }]) {
+      const need = waterNeed(ctx({ plot }), '2026-04-10'), done = (mm: number) => waterNeed(ctx({ plot, records: [rec('irrigation', '2026-04-10', { volume_m3: mm * 10 }, { depth_mm: mm })] }), '2026-04-10');
+      expect(need.status).toBe('apply'); expect(done(Number(need.grossMm!.toPrecision(4)))).toMatchObject({ status: 'wait', m3: 0 });
+      expect(done(need.grossMm! / 2).m3).toBeCloseTo(need.m3! / 2, 6);
+    }
+    const extra = waterNeed(ctx(), '2026-04-10', 10).grossMm!;
+    expect(waterNeed(ctx({ records: [rec('irrigation', '2026-04-10', { volume_m3: 1 }, { depth_mm: extra })] }), '2026-04-10', 10).status).toBe('wait');
+  });
+  it('does not take the weeks before the first record for a drought', () => {
+    const before = waterNeed(ctx(), '2026-04-10'), next = waterNeed(ctx({ records: [rec('irrigation', '2026-04-10', { volume_m3: 1 }, { depth_mm: before.grossMm! })] }), '2026-04-11');
+    expect(next.deficit).toBeCloseTo(0, 6); expect(next.netMm).toBeCloseTo(next.etc!, 6); expect(next.notes.some((n) => n.en.includes('first recorded irrigation'))).toBe(true);
+  });
   it('gives nothing before planting, after the cycle, or without weather', () => {
     expect(waterNeed(ctx(), '2026-02-20').status).toBe('unknown'); expect(waterNeed(ctx(), '2026-12-20').status).toBe('unknown');
     expect(waterNeed(ctx({ plan: { normals: null } }), '2026-03-05').m3).toBeNull();
