@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 // Validate and sanitize the URL — fall back to a safe placeholder if missing or malformed
 function getSafeUrl(raw: string | undefined): string {
@@ -66,11 +66,11 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 // Only import this in server-side API routes, never in client-side code.
 const serviceRoleKey = (import.meta.env.SUPABASE_SERVICE_ROLE_KEY || 'placeholder-service-key').trim();
 // This file is also loaded by browsers, where the key is only a placeholder:
-// without these options this client would share the signed-in person's session
-// and try to renew it with that placeholder, which can sign them out.
-export const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-  auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false, storageKey: 'arbrebio-server-only' },
-});
+// the client is then not created at all, so that it can never touch the
+// signed-in person's session.
+export const supabaseAdmin: SupabaseClient = import.meta.env.SSR
+  ? createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } })
+  : (undefined as unknown as SupabaseClient);
 
 /**
  * Authenticated fetch — automatically attaches the current Supabase session

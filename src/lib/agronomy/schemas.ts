@@ -1,6 +1,7 @@
 /** Server-side validation of everything the agronomy API stores. */
 import { z } from 'zod';
 import { CROPS } from './crops';
+import { DOSE_UNITS } from './dosing';
 import { selfIntersects, type LonLat } from './geo';
 
 const text = (max: number) => z.string().trim().max(max).transform((s) => s || null).nullish();
@@ -21,6 +22,18 @@ const shape = z.object({
   coords: z.array(lonLat).min(1).max(2000), props: z.record(z.string().max(40), z.union([z.string().max(200), z.number(), z.boolean(), z.null()])).optional(),
 });
 
+const amount = z.number().min(0).max(20_000).nullish(), five = z.object({ n: amount, p2o5: amount, k2o: amount, cao: amount, mgo: amount }).partial();
+const percent = z.number().min(1).max(100).nullish(), days = z.int().min(0).max(2000);
+/** Settings of the planting plan (see planting.ts). */
+export const planSettings = z.object({
+  plant_count: z.int().positive().max(1e8).nullish(), row_spacing_m: positive(100), plant_spacing_m: positive(100),
+  stages: z.tuple([days, days, days, days]).refine((s) => s[0] > 0 && s[1] > 0 && s[2] > 0, 'The first three stages need at least one day').nullish(), harvest_from: optDay,
+  efficiency_pct: z.number().min(20).max(100).nullish(), greenhouse_factor: z.number().min(0.2).max(1.5).nullish(), emitter_lh: positive(500), emitters_per_plant: positive(100),
+  water_ec: z.number().min(0).max(60).nullish(), drain_pct: z.number().min(0).max(80).nullish(), fert_interval_days: z.int().min(1).max(120).nullish(), sprayer_l: positive(20_000),
+  need_kg_ha: five.nullish(), credit_kg_ha: five.nullish(), use_pct: z.object({ n: percent, p2o5: percent, k2o: percent, cao: percent, mgo: percent }).partial().nullish(),
+});
+const share = z.number().min(0).max(100).nullish();
+
 export const SCHEMAS = {
   projects: z.object({
     name: z.string().trim().min(1).max(160), client_name: text(160), country: z.string().trim().min(2).max(60).default('CI'), location: text(200),
@@ -34,7 +47,7 @@ export const SCHEMAS = {
   }),
   cycles: z.object({
     plot_id: uuid, crop: z.enum(CROPS.map((c) => c.id) as [string, ...string[]]), variety: text(120), planted_on: day, ended_on: optDay,
-    density_m2: positive(5000), target_yield: positive(2000), notes: text(4000),
+    density_m2: positive(5000), target_yield: positive(2000), notes: text(4000), plan: planSettings.nullish(),
   }),
   designs: z.object({
     project_id: uuid, plot_id: optUuid, name: z.string().trim().min(1).max(160),
@@ -44,6 +57,18 @@ export const SCHEMAS = {
   recommendations: z.object({
     project_id: uuid, plot_id: optUuid, category: z.enum(['irrigation', 'nutrition', 'climate', 'health', 'yield', 'other']), priority: z.enum(['low', 'medium', 'high']).default('medium'),
     title: z.string().trim().min(1).max(200), body: text(6000), status: z.enum(['open', 'in_progress', 'done', 'dismissed']).default('open'), due_on: optDay, outcome: text(4000),
+  }),
+  products: z.object({
+    name: z.string().trim().min(1).max(160), kind: z.enum(['fertilizer', 'phyto', 'biocontrol', 'biostimulant', 'amendment', 'other']), unit: z.enum(['kg', 'L']), density: z.number().min(0.3).max(3).nullish(),
+    n: share, p2o5: share, k2o: share, cao: share, mgo: share, active: text(300), moa_group: text(40), registration: text(80),
+    crops: z.array(z.enum(CROPS.map((c) => c.id) as [string, ...string[]])).max(40).default([]), targets: text(600),
+    dose_min: positive(100_000), dose_max: positive(100_000), dose_unit: z.enum(DOSE_UNITS).nullish(), spray_l_ha: positive(10_000),
+    phi_days: z.int().min(0).max(365).nullish(), reentry_h: z.number().min(0).max(720).nullish(), max_applications: z.int().min(1).max(50).nullish(), min_interval_days: z.int().min(0).max(365).nullish(),
+    price: z.number().min(0).max(1e9).nullish(), label_checked: z.boolean().default(false), active_status: z.boolean().default(true), notes: text(4000),
+  }),
+  stock: z.object({
+    product_id: uuid, project_id: uuid, moved_on: day, quantity: z.number().min(-1e7).max(1e7).refine((n) => n !== 0, 'The quantity cannot be zero'), reason: z.enum(['purchase', 'transfer', 'loss', 'correction']),
+    unit_price: z.number().min(0).max(1e9).nullish(), lot: text(80), expires_on: optDay, supplier: text(160), notes: text(1000),
   }),
 };
 

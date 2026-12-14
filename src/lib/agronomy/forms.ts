@@ -184,7 +184,7 @@ export const FORMS: FormDef[] = [
     type: 'input', fr: 'Apport fertilisant', en: 'Fertilizer input', icon: 'fa-sack-xmark',
     fields: [
       txt('product', 'Produit', 'Product', true), num('quantity_kg', 'Quantité', 'Quantity', 'kg', 0, 1e6, undefined, undefined, true), num('area_m2', 'Surface (vide = parcelle)', 'Area (blank = whole plot)', 'm²', 0.1, 1e8),
-      num('n_pct', 'N', 'N', '%', 0, 100), num('p2o5_pct', 'P₂O₅', 'P₂O₅', '%', 0, 100), num('k2o_pct', 'K₂O', 'K₂O', '%', 0, 100),
+      num('n_pct', 'N', 'N', '%', 0, 100), num('p2o5_pct', 'P₂O₅', 'P₂O₅', '%', 0, 100), num('k2o_pct', 'K₂O', 'K₂O', '%', 0, 100), num('cao_pct', 'CaO', 'CaO', '%', 0, 100), num('mgo_pct', 'MgO', 'MgO', '%', 0, 100),
       sel('method', 'Mode', 'Method', [['fertigation', 'Fertigation', 'Fertigation'], ['broadcast', 'Épandage', 'Broadcast'], ['localized', 'Localisé', 'Localized'], ['foliar', 'Foliaire', 'Foliar']]),
     ],
     check: (v) => ((v.n_pct ?? 0) + (v.p2o5_pct ?? 0) + (v.k2o_pct ?? 0) > 100 ? [issue('n_pct', 'N + P₂O₅ + K₂O dépasse 100 %', 'N + P₂O₅ + K₂O exceeds 100%')] : []),

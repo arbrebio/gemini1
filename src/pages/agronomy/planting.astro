@@ -1,0 +1,21 @@
+---
+import AgroLayout from "../../layouts/AgroLayout.astro";
+import T from "../../components/agronomy/T.astro";
+const tabs = [["today", "Aujourd’hui", "Today"], ["plan", "Plan de culture", "Crop plan"], ["inputs", "Intrants", "Inputs"], ["report", "Rapport journalier", "Daily report"]];
+---
+<AgroLayout fr="Planting et production" en="Planting and production">
+  <div class="no-print flex flex-wrap items-end gap-3 mb-4">
+    <div class="flex-1 min-w-[220px] max-w-md"><label class="label" for="pl-cycle"><T fr="Plantation" en="Planting" /></label><select id="pl-cycle" class="input"></select></div>
+    <div><label class="label" for="pl-day"><T fr="Jour" en="Day" /></label><input id="pl-day" type="date" class="input" /></div>
+    <button id="pl-new" data-role="data_engineer" class="btn"><i class="fas fa-seedling"></i><T fr="Nouvelle plantation" en="New planting" /></button>
+  </div>
+  <div id="pl-empty" class="hidden card p-10 text-center text-gray-700"></div>
+  <div id="pl-main" class="hidden">
+    <div id="pl-head" class="mb-4"></div>
+    <div class="no-print flex gap-1 overflow-x-auto mb-5" role="tablist">
+      {tabs.map(([id, fr, en], i) => <button class="tab" role="tab" data-tab={id} aria-selected={i === 0 ? "true" : "false"}><T fr={fr} en={en} /></button>)}
+    </div>
+    {tabs.map(([id], i) => <div id={`tab-${id}`} class:list={["space-y-6", i > 0 && "hidden"]}></div>)}
+  </div>
+</AgroLayout>
+<script>import "../../scripts/agronomy/planting";</script>

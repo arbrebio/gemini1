@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { requireAgronomy, json } from '../../../lib/staff';
 import { RateLimiter } from '../../../lib/securityHeaders';
 import { photoPaths, firstIssue } from '../../../lib/agronomy/schemas';
+import { photoBlocks } from '../../../lib/agronomy/photoBlocks';
 import { cropById } from '../../../lib/agronomy/crops';
 import { DIAGNOSIS_JSON_SCHEMA, DIAGNOSIS_SYSTEM, diagnosisSchema } from '../../../lib/agronomy/diagnosis';
 
@@ -51,12 +52,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
     if (symptoms?.trim()) context.push(`Field remarks: ${symptoms.trim()}`);
 
-    const images = await Promise.all(photos.map(async (path) => {
-      const { data, error } = await auth.supabase.storage.from('agronomy-media').download(path);
-      if (error || !data) throw new Error('PHOTO_MISSING');
-      const media_type = path.endsWith('.png') ? 'image/png' as const : path.endsWith('.webp') ? 'image/webp' as const : 'image/jpeg' as const;
-      return { type: 'image' as const, source: { type: 'base64' as const, media_type, data: Buffer.from(await data.arrayBuffer()).toString('base64') } };
-    }));
+    const images = await photoBlocks(auth.supabase, photos);
 
     const message = await new Anthropic({ apiKey: key, timeout: 240_000, maxRetries: 1 }).messages.stream({
       model: MODEL, max_tokens: 16_000, system: DIAGNOSIS_SYSTEM,
