@@ -2,6 +2,7 @@
 import { supabase } from '../../lib/supabase';
 import { readJsonSafe } from '../uploadHelpers';
 import type { LonLat } from '../../lib/agronomy/geo';
+import type { PlanSettings } from '../../lib/agronomy/planting';
 
 export type Lang = 'fr' | 'en';
 export const lang = (document.documentElement.dataset.lang as Lang) || 'fr';
@@ -26,7 +27,7 @@ export const today = (offset = 0): string => new Date(Date.now() + offset * 86_4
 export interface Me { id: string; name: string; email: string; role: 'data_engineer' | 'collector' | 'viewer'; kind: string; matricule: string | null; ai_ready: boolean }
 export interface Project { id: string; name: string; client_name: string | null; country: string; location: string | null; status: string; start_date: string | null; end_date: string | null; objective: string | null; admin_project_id: string | null }
 export interface Plot { id: string; project_id: string; code: string; name: string; system: string; area_m2: number | null; boundary: LonLat[] | null; lat: number | null; lon: number | null; soil: string | null; irrigation: string | null; notes: string | null }
-export interface Cycle { id: string; plot_id: string; crop: string; variety: string | null; planted_on: string; ended_on: string | null; density_m2: number | null; target_yield: number | null; notes: string | null }
+export interface Cycle { id: string; plot_id: string; crop: string; variety: string | null; planted_on: string; ended_on: string | null; density_m2: number | null; target_yield: number | null; notes: string | null; plan?: PlanSettings | null }
 export interface Rec { id: string; client_id: string; type: string; project_id: string; plot_id: string; cycle_id: string | null; recorded_at: string; treatment: string | null; data: Record<string, any>; derived: Record<string, any>; flags: { field: string; fr: string; en: string }[]; photos: string[]; notes: string | null; source: string; status: string; created_by: string | null }
 export interface App { me: Me; projects: Project[]; plots: Plot[]; cycles: Cycle[]; canEdit: boolean; canCollect: boolean; plot(id: string | null | undefined): Plot | undefined; project(id: string | null | undefined): Project | undefined; cycle(plotId: string, day?: string): Cycle | undefined }
 
@@ -60,6 +61,11 @@ const FR: Record<string, string> = {
   'Use a JPG, PNG or WebP photo': 'Utilisez une photo JPG, PNG ou WebP.',
   'This map has no value inside the plot': 'Cette carte n’a aucune valeur dans la parcelle.',
   'The file did not arrive complete. Try again.': 'Le fichier n’est pas arrivé complet. Réessayez.',
+  'The planting section is not installed yet (migration 20261214000000).': 'La section Planting n’est pas encore installée (migration 20261214000000).',
+  'A product with this name already exists': 'Un produit porte déjà ce nom.', 'Add a photo, a measurement or a note': 'Ajoutez une photo, une mesure ou une remarque.', 'Date is in the future': 'La date est dans le futur.',
+  'This check was already reviewed by the engineer': 'Ce contrôle a déjà été validé par l’ingénieur.', 'Enter your own assessment': 'Indiquez votre avis.', 'Choose a product': 'Choisissez un produit.', 'Enter the target': 'Indiquez la cible.', 'Enter the task': 'Indiquez la tâche.',
+  'This product is already planned on this day': 'Ce produit est déjà prévu ce jour-là.', 'This task is already done. Correct its field record instead.': 'Cette tâche est déjà faite. Corrigez plutôt le relevé correspondant.', 'Only tasks approved by the engineer can be completed': 'Seules les tâches approuvées par l’ingénieur peuvent être validées.',
+  'Approve the treatment first': 'Approuvez d’abord le traitement.', 'This task changed in the meantime. Reload the page.': 'Cette tâche a changé entre-temps. Rechargez la page.', 'Enter the quantity applied': 'Indiquez la quantité apportée.', 'More affected plants than inspected': 'Plus de plants touchés que de plants inspectés.', 'The quantity cannot be zero': 'La quantité ne peut pas être nulle.', 'The first three stages need at least one day': 'Les trois premiers stades durent au moins un jour.',
   'Code: letters, digits, - and _ only': 'Code : lettres, chiffres, - et _ uniquement.',
 };
 const translate = (m: string): string => (lang === 'fr' ? FR[m] ?? FR[m.replace(/^[\w.]+: /, '')] ?? m : m);
@@ -266,7 +272,7 @@ export const STATUS: Record<string, { fr: string; en: string; cls: string }> = {
   pending: { fr: 'À valider', en: 'To review', cls: 'bg-amber-100 text-amber-900' }, valid: { fr: 'Validé', en: 'Valid', cls: 'bg-green-100 text-green-900' }, rejected: { fr: 'Rejeté', en: 'Rejected', cls: 'bg-red-100 text-red-900' },
   confirmed: { fr: 'Confirmé', en: 'Confirmed', cls: 'bg-green-100 text-green-900' }, corrected: { fr: 'Corrigé', en: 'Corrected', cls: 'bg-blue-100 text-blue-900' },
   planned: { fr: 'Prévu', en: 'Planned', cls: 'bg-gray-100 text-gray-800' }, active: { fr: 'En cours', en: 'Active', cls: 'bg-green-100 text-green-900' }, paused: { fr: 'En pause', en: 'Paused', cls: 'bg-amber-100 text-amber-900' }, completed: { fr: 'Terminé', en: 'Completed', cls: 'bg-gray-100 text-gray-800' },
-  open: { fr: 'Ouvert', en: 'Open', cls: 'bg-amber-100 text-amber-900' }, in_progress: { fr: 'En cours', en: 'In progress', cls: 'bg-blue-100 text-blue-900' }, done: { fr: 'Fait', en: 'Done', cls: 'bg-green-100 text-green-900' }, dismissed: { fr: 'Écarté', en: 'Dismissed', cls: 'bg-gray-100 text-gray-800' },
+  open: { fr: 'Ouvert', en: 'Open', cls: 'bg-amber-100 text-amber-900' }, in_progress: { fr: 'En cours', en: 'In progress', cls: 'bg-blue-100 text-blue-900' }, proposed: { fr: 'Proposé', en: 'Proposed', cls: 'bg-amber-100 text-amber-900' }, approved: { fr: 'Approuvé', en: 'Approved', cls: 'bg-blue-100 text-blue-900' }, skipped: { fr: 'Non fait', en: 'Skipped', cls: 'bg-gray-100 text-gray-800' }, saved: { fr: 'À analyser', en: 'Not analysed', cls: 'bg-gray-100 text-gray-800' }, assessed: { fr: 'À valider', en: 'To review', cls: 'bg-amber-100 text-amber-900' }, done: { fr: 'Fait', en: 'Done', cls: 'bg-green-100 text-green-900' }, dismissed: { fr: 'Écarté', en: 'Dismissed', cls: 'bg-gray-100 text-gray-800' },
 };
 export const badge = (s: string): string => `<span class="inline-block text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${STATUS[s]?.cls ?? 'bg-gray-100 text-gray-800'}">${esc(STATUS[s] ? pick(STATUS[s]) : s)}</span>`;
 export const SYSTEMS: Record<string, { fr: string; en: string }> = { open_field: { fr: 'Plein champ', en: 'Open field' }, greenhouse: { fr: 'Serre (sol)', en: 'Greenhouse (soil)' }, soilless: { fr: 'Hors-sol', en: 'Soilless' } };

@@ -2,7 +2,8 @@ export const prerender = false;
 
 /**
  * CRUD for the agronomy platform.
- *   /api/agronomy/{projects|plots|cycles|records|designs|recommendations|diagnoses|satellite}/
+ *   /api/agronomy/{projects|plots|cycles|records|designs|recommendations|diagnoses|satellite|products|stock|tasks|checkins}/
+ * tasks and checkins are created by task-action, daily and assess.
  *
  * GET    filters: id, project_id, plot_id, type, status, from, to
  * POST   create            (records are idempotent on client_id)
@@ -30,6 +31,10 @@ const ENTITIES = {
   designs: { table: 'agro_designs', select: '*', order: 'created_at' },
   recommendations: { table: 'agro_recommendations', select: '*', order: 'created_at' },
   diagnoses: { table: 'agro_diagnoses', select: '*', order: 'created_at' },
+  products: { table: 'agro_products', select: '*', order: 'created_at' },
+  stock: { table: 'agro_stock', select: '*', order: 'moved_on' },
+  tasks: { table: 'agro_tasks', select: '*', order: 'due_on' },
+  checkins: { table: 'agro_checkins', select: '*', order: 'day' },
   satellite: { table: 'agro_satellite', select: 'id, plot_id, scene_id, acquired_at, clear_pct, stats', order: 'acquired_at' },
 } as const;
 type Entity = keyof typeof ENTITIES;
@@ -37,10 +42,10 @@ const entityOf = (p: string | undefined): Entity | null => (p && Object.hasOwn(E
 const notFound = () => json({ error: 'Not found' }, 404);
 
 function dbError(e: any, where: string): Response {
-  if (e?.code === '23505') return json({ error: 'This code is already used by another plot' }, 409);
+  if (e?.code === '23505') return json({ error: where.startsWith('products') ? 'A product with this name already exists' : 'This code is already used by another plot' }, 409);
   if (e?.code === '23503' || e?.code === '23001') return json({ error: 'Other data still depends on this item. Delete or move that data first.' }, 409);
   if (e?.code === '23514') return json({ error: 'A value is not allowed (check that the end date is after the start date)' }, 400);
-  if (e?.code === '42P01' || e?.code === 'PGRST205') return json({ error: 'The agronomy database is not installed yet (migration 20261213000000).' }, 503);
+  if (['42P01', 'PGRST205', 'PGRST204', '42703'].includes(e?.code)) return json({ error: /^(projects|plots|records)/.test(where) ? 'The agronomy database is not installed yet (migration 20261213000000).' : 'The planting section is not installed yet (migration 20261214000000).' }, 503);
   console.error(`[agronomy ${where}]`, e);
   return json({ error: 'Internal server error' }, 500);
 }
@@ -52,15 +57,16 @@ export const GET: APIRoute = async ({ request, params, url }) => {
   if (!auth.ok) return auth.response;
   const e = ENTITIES[entity], q = url.searchParams;
   const uid = (k: string) => { const v = q.get(k); return v && UUID_RE.test(v) ? v : null; };
-  for (const k of ['id', 'project_id', 'plot_id']) if (q.get(k) && !uid(k)) return json({ error: `${k} is not valid` }, 400);
+  for (const k of ['id', 'project_id', 'plot_id', 'cycle_id']) if (q.get(k) && !uid(k)) return json({ error: `${k} is not valid` }, 400);
   try {
     const id = uid('id');
     const build = () => {
       // One full satellite row (with its pixel grid) is only sent when asked for by id.
       let s = auth.supabase.from(e.table).select(entity === 'satellite' && id ? '*' : e.select).order(e.order, { ascending: false }).order('id');
       if (id) s = s.eq('id', id);
-      if (uid('project_id') && !['projects', 'cycles', 'satellite'].includes(entity)) s = s.eq('project_id', uid('project_id')!);
-      if (uid('plot_id') && entity !== 'projects' && entity !== 'plots') s = s.eq('plot_id', uid('plot_id')!);
+      if (uid('project_id') && !['projects', 'cycles', 'satellite', 'products'].includes(entity)) s = s.eq('project_id', uid('project_id')!);
+      if (uid('cycle_id') && ['records', 'tasks', 'checkins'].includes(entity)) s = s.eq('cycle_id', uid('cycle_id')!);
+      if (uid('plot_id') && !['projects', 'plots', 'products', 'stock'].includes(entity)) s = s.eq('plot_id', uid('plot_id')!);
       if (entity === 'records') {
         if (q.get('type')) s = s.eq('type', q.get('type')!);
         if (q.get('status')) s = s.eq('status', q.get('status')!);
@@ -85,7 +91,7 @@ export const GET: APIRoute = async ({ request, params, url }) => {
 
 export const POST: APIRoute = async ({ request, params }) => {
   const entity = entityOf(params.entity);
-  if (!entity || entity === 'diagnoses' || entity === 'satellite') return notFound();
+  if (!entity || !Object.hasOwn(SCHEMAS, entity) && entity !== 'records') return notFound();
   const auth = await requireAgronomy(request, entity === 'records' ? ['data_engineer', 'collector'] : ['data_engineer']);
   if (!auth.ok) return auth.response;
   const body = await request.json().catch(() => null);
@@ -100,7 +106,7 @@ export const POST: APIRoute = async ({ request, params }) => {
       if (error) throw error;
       return json({ row: data?.[0] ?? null, duplicate: !data?.length }, 201);
     }
-    const p = SCHEMAS[entity].safeParse(body);
+    const p = SCHEMAS[entity as keyof typeof SCHEMAS].safeParse(body);
     if (!p.success) return json({ error: firstIssue(p.error) }, 400);
     const { data, error } = await auth.supabase.from(ENTITIES[entity].table).insert({ ...p.data, created_by: auth.userId, updated_by: auth.userId }).select().single();
     if (error) throw error;
@@ -111,7 +117,7 @@ export const POST: APIRoute = async ({ request, params }) => {
 
 export const PUT: APIRoute = async ({ request, params }) => {
   const entity = entityOf(params.entity);
-  if (!entity || entity === 'satellite') return notFound();
+  if (!entity || ['satellite', 'tasks', 'checkins'].includes(entity)) return notFound();
   const auth = await requireAgronomy(request, entity === 'records' ? ['data_engineer', 'collector'] : ['data_engineer']);
   if (!auth.ok) return auth.response;
   const body = await request.json().catch(() => null);
@@ -150,7 +156,7 @@ export const PUT: APIRoute = async ({ request, params }) => {
       }
     } else {
       // Only the fields that were sent, checked with the same rules (no defaults added).
-      const s = SCHEMAS[entity], keys = Object.keys(s.shape).filter((k) => k in body);
+      const s = SCHEMAS[entity as keyof typeof SCHEMAS], keys = Object.keys(s.shape).filter((k) => k in body);
       if (!keys.length) return json({ error: 'Nothing to update' }, 400);
       const p = (s as any).pick(Object.fromEntries(keys.map((k) => [k, true]))).safeParse(body);
       if (!p.success) return json({ error: firstIssue(p.error) }, 400);

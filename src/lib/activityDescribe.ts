@@ -101,6 +101,11 @@ const RESOURCE_LABELS: Record<string, string> = {
   'satellite': 'satellite analysis',
   'files': 'GIS file',
   'layers': 'imported map',
+  'stock': 'input stock movement',
+  'task-action': 'crop task',
+  'checkins': 'daily plant check',
+  'daily': 'daily plant check',
+  'assess': 'plant assessment',
   // sales agent
   'upload-proof': 'payment proof',
   'upload-avatar': 'profile photo',
