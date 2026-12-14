@@ -30,5 +30,9 @@ select.input { padding-right: 2rem; text-overflow: ellipsis; }
   body { background: #fff; }
   #agro-content { padding: 0; }
   .card { break-inside: avoid; }
+  /* Long cards may run over two pages, but never cut a photo or a title from its text. */
+  .card-flow { break-inside: auto; }
+  .card-flow img { break-inside: avoid; }
+  .card-flow h3, .card-flow h4 { break-after: avoid; }
   @page { margin: 14mm; }
 }
