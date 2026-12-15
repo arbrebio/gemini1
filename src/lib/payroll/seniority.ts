@@ -20,13 +20,21 @@ export function computeAnciennete(seniorityDate: Date, periodEnd: Date): Seniori
   return { years, months, label: `${years} an(s) et ${months} mois` };
 }
 
+import type { PrimeAncienneteRule } from './types';
+
+const DEFAULT_RULE: PrimeAncienneteRule = { enabled: true, min_years: 2, start_rate: 0.02, step_rate: 0.01, max_rate: 0.25 };
+
+/** Taux de la prime d'ancienneté : 2 % après 2 ans, +1 % par année complète, plafond 25 %. */
+export function primeAncienneteRate(fullYears: number, rule: PrimeAncienneteRule = DEFAULT_RULE): number {
+  if (!rule.enabled || fullYears < rule.min_years) return 0;
+  const rate = rule.start_rate + (fullYears - rule.min_years) * rule.step_rate;
+  return Math.round(Math.min(rate, rule.max_rate) * 10000) / 10000;
+}
+
 /**
- * Prime d'ancienneté (optional — not present on the SAGE reference slip).
- * Convention CI: 2 % of base salary after 2 full years, +1 % per additional year, capped at 25 %.
- * Returns 0 unless explicitly enabled by the caller.
+ * Prime d'ancienneté (Convention collective interprofessionnelle, art. 55) :
+ * pourcentage du salaire de base catégoriel, soumise à l'ITS et à la CNPS.
  */
-export function computePrimeAnciennete(baseSalary: number, fullYears: number): number {
-  if (fullYears < 2) return 0;
-  const rate = Math.min(0.02 + (fullYears - 2) * 0.01, 0.25);
-  return Math.round(baseSalary * rate);
+export function computePrimeAnciennete(baseSalary: number, fullYears: number, rule: PrimeAncienneteRule = DEFAULT_RULE): number {
+  return Math.round(baseSalary * primeAncienneteRate(fullYears, rule));
 }

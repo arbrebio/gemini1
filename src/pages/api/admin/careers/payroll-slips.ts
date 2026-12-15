@@ -9,7 +9,9 @@ import {
   computeConges,
   computeCumuls,
   computePayslip,
+  minimumMonthlyFor,
   monthNameFr,
+  normalizeRules,
   periodBounds,
   type PayrollRules,
 } from '../../../../lib/payroll';
@@ -32,6 +34,25 @@ const generateSchema = z.object({
   year: z.number().int().min(2020).max(2100),
   month: z.number().int().min(1).max(12),
   employee_ids: z.array(z.guid()).optional(),
+});
+
+const variablesSchema = z.object({
+  days_worked: z.number().min(0).max(31).nullable().optional(),
+  hours_worked: z.number().min(0).max(400).nullable().optional(),
+  overtime: z.object({
+    hs15: z.number().min(0).max(200).optional(),
+    hs50: z.number().min(0).max(200).optional(),
+    hs75: z.number().min(0).max(200).optional(),
+    hs100: z.number().min(0).max(200).optional(),
+  }).optional(),
+  primes: z.array(z.object({ label: z.string().trim().min(1).max(80), amount: z.number().min(0), taxable: z.boolean() })).max(10).optional(),
+  retenues: z.array(z.object({ label: z.string().trim().min(1).max(80), amount: z.number().min(0) })).max(10).optional(),
+});
+
+const updateVariablesSchema = z.object({
+  action: z.literal('update_variables'),
+  slip_id: z.guid(),
+  variables: variablesSchema,
 });
 
 const validateSchema = z.object({
@@ -80,7 +101,7 @@ export const GET: APIRoute = async ({ request, url }) => {
 
     let query = supabase
       .from('payroll_slips')
-      .select('id, employee_id, period_year, period_month, period_start, period_end, payment_date, status, totals, profile_snapshot, validated_at, created_at')
+      .select('id, employee_id, period_year, period_month, period_start, period_end, payment_date, status, totals, profile_snapshot, warnings, validated_at, created_at')
       .order('period_year', { ascending: false })
       .order('period_month', { ascending: false });
     const year = url.searchParams.get('year');
@@ -117,6 +138,11 @@ export const POST: APIRoute = async ({ request }) => {
       if (!parsed.success) return json({ error: 'Invalid payload', details: parsed.error.flatten().fieldErrors }, 400);
       return await handleValidate(supabase, parsed.data.slip_ids);
     }
+    if (body?.action === 'update_variables') {
+      const parsed = updateVariablesSchema.safeParse(body);
+      if (!parsed.success) return json({ error: 'Invalid payload', details: parsed.error.flatten().fieldErrors }, 400);
+      return await handleUpdateVariables(supabase, parsed.data, auth.userId);
+    }
     if (body?.action === 'update_conges') {
       const parsed = updateCongesSchema.safeParse(body);
       if (!parsed.success) return json({ error: 'Invalid payload', details: parsed.error.flatten().fieldErrors }, 400);
@@ -146,7 +172,7 @@ async function handleGenerate(
   if (profErr) throw profErr;
   if (!profiles?.length) return json({ error: 'Aucun profil de paie actif trouvé' }, 404);
 
-  const results: Array<{ employee_id: string; matricule: string; slip_id?: string; status: string; error?: string }> = [];
+  const results: Array<{ employee_id: string; matricule: string; slip_id?: string; status: string; error?: string; warnings?: string[] }> = [];
 
   for (const profile of profiles) {
     const employee = profile.employee;
@@ -158,7 +184,7 @@ async function handleGenerate(
     // A validated slip for this period is immutable — skip it.
     const { data: existing } = await supabase
       .from('payroll_slips')
-      .select('id, status, conges')
+      .select('id, status, conges, variables')
       .eq('employee_id', profile.employee_id)
       .eq('period_year', input.year)
       .eq('period_month', input.month)
@@ -168,6 +194,16 @@ async function handleGenerate(
       continue;
     }
 
+    const seniorityDate = profile.seniority_date || employee.start_date;
+    const anciennete = seniorityDate
+      ? computeAnciennete(new Date(`${seniorityDate}T00:00:00`), new Date(`${end}T00:00:00`))
+      : null;
+    const rules = normalizeRules(settings.rules);
+    const minimum = minimumMonthlyFor(profile.bareme_id, profile.category, rules.smig_monthly);
+    // Variables saisies sur le brouillon (jours, heures sup., primes, avances) :
+    // conservées quand le mois est régénéré.
+    const variables = ((existing as any)?.variables || {}) as z.infer<typeof variablesSchema>;
+
     const computed = computePayslip({
       profile: {
         baseSalary: Number(profile.base_salary),
@@ -176,8 +212,15 @@ async function handleGenerate(
         partsIgr: Number(profile.parts_igr),
         cmuDependents: profile.cmu_dependents,
         extraLines: profile.extra_lines || [],
+        payBasis: profile.salary_type || 'Mensuel',
+        unitRate: Number(profile.unit_rate || 0),
+        monthlyHours: Number(profile.monthly_hours || 0) || undefined,
+        seniorityYears: anciennete?.years || 0,
+        primeAnciennete: profile.prime_anciennete !== false,
+        minimumMonthly: minimum?.monthlyMinimum ?? null,
       },
-      rules: settings.rules,
+      rules,
+      variables,
     });
 
     // Année row = prior VALIDATED slips of the same year + this one.
@@ -190,11 +233,6 @@ async function handleGenerate(
       .lt('period_month', input.month);
     if (priorErr) throw priorErr;
     const cumuls = computeCumuls(computed, (priorSlips || []).map((s) => ({ totals: s.totals })));
-
-    const seniorityDate = profile.seniority_date || employee.start_date;
-    const anciennete = seniorityDate
-      ? computeAnciennete(new Date(`${seniorityDate}T00:00:00`), new Date(`${end}T00:00:00`))
-      : null;
 
     // Congé taken this period is admin-entered on the slip itself (see the
     // "Congés" editor on the slip view) — preserve it across regeneration of
@@ -233,7 +271,8 @@ async function handleGenerate(
       joursPrisPeriode,
       joursAcquisManuel: Number(existingConges?.jours_acquis || 0),
       dates: existingConges?.dates || [],
-      prorata: 1,
+      // Congés acquis au prorata des jours payés (absences non payées).
+      prorata: (profile.salary_type || 'Mensuel') === 'Mensuel' && variables.days_worked != null ? Math.min(1, variables.days_worked / 30) : 1,
       seedJoursFiscaux: joursFiscauxSeed,
     });
     conges._conge_pris_periode = joursPrisPeriode;
@@ -252,6 +291,12 @@ async function handleGenerate(
       grade: profile.grade,
       salary_type: profile.salary_type,
       payment_method: profile.payment_method,
+      bareme_id: profile.bareme_id || null,
+      category_minimum: minimum?.monthlyMinimum ?? null,
+      marital_status: profile.marital_status || null,
+      children_count: profile.children_count ?? 0,
+      unit_rate: Number(profile.unit_rate || 0),
+      monthly_hours: Number(profile.monthly_hours || 0) || null,
       seniority_date: seniorityDate,
       anciennete_label: anciennete?.label || null,
       employee: {
@@ -275,7 +320,7 @@ async function handleGenerate(
       period_end: end,
       payment_date: end,
       profile_snapshot: profileSnapshot,
-      rules_snapshot: settings.rules,
+      rules_snapshot: rules,
       company_snapshot: {
         cnps_number: settings.company_cnps_number,
         contribuable_number: settings.company_contribuable_number,
@@ -285,6 +330,8 @@ async function handleGenerate(
       totals: computed.totals,
       cumuls,
       conges,
+      variables,
+      warnings: computed.warnings,
       status: 'draft',
       created_by: userId,
     };
@@ -304,10 +351,37 @@ async function handleGenerate(
       }
       slipId = inserted.id;
     }
-    results.push({ employee_id: profile.employee_id, matricule: profile.matricule, slip_id: slipId, status: existing ? 'regenerated' : 'generated' });
+    results.push({ employee_id: profile.employee_id, matricule: profile.matricule, slip_id: slipId, status: existing ? 'regenerated' : 'generated', warnings: computed.warnings });
   }
 
   return json({ results });
+}
+
+// Save the month's variable elements on a DRAFT slip, then recompute it with
+// the employee's current profile (same path as « Générer »).
+async function handleUpdateVariables(
+  supabase: SupabaseClient,
+  input: z.infer<typeof updateVariablesSchema>,
+  userId: string
+) {
+  const { data: slip, error: readErr } = await supabase
+    .from('payroll_slips')
+    .select('id, status, employee_id, period_year, period_month')
+    .eq('id', input.slip_id)
+    .single();
+  if (readErr || !slip) return json({ error: 'Bulletin introuvable' }, 404);
+  if (slip.status === 'validated') return json({ error: 'Un bulletin validé est immuable' }, 409);
+
+  const { error: updateErr } = await supabase.from('payroll_slips').update({ variables: input.variables }).eq('id', slip.id);
+  if (updateErr) throw updateErr;
+
+  const res = await handleGenerate(supabase, { action: 'generate', year: slip.period_year, month: slip.period_month, employee_ids: [slip.employee_id] }, userId);
+  const data = await res.json();
+  const result = (data.results || [])[0];
+  if (!res.ok || !result || result.status === 'error') {
+    return json({ error: result?.error || data.error || 'Recalcul impossible (profil de paie inactif ?)' }, res.ok ? 400 : res.status);
+  }
+  return json({ success: true, warnings: result.warnings || [] });
 }
 
 async function handleValidate(supabase: SupabaseClient, slipIds: string[]) {

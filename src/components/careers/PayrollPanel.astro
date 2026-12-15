@@ -78,20 +78,10 @@ const { base = '/admin/careers' } = Astro.props;
         <button data-close-settings class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
       </div>
       <div class="mb-4">
-        <label class="block text-xs font-medium text-gray-500 uppercase mb-1">Logo officiel (affiché sur le bulletin de paie)</label>
+        <label class="block text-xs font-medium text-gray-500 uppercase mb-1">Logo officiel (affiché sur tous les bulletins de paie)</label>
         <div class="flex items-center gap-4">
-          <div id="logo-preview-wrap" class="w-20 h-20 rounded-lg border border-gray-200 flex items-center justify-center overflow-hidden bg-gray-50 flex-shrink-0">
-            <img id="logo-preview" src="" alt="Logo" class="hidden w-full h-full object-contain" />
-            <i id="logo-placeholder" class="fas fa-image text-gray-300 text-2xl"></i>
-          </div>
-          <div>
-            <input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
-            <button id="btn-upload-logo" type="button" class="px-3 py-2 rounded-lg bg-white border border-gray-200 text-xs font-semibold text-[#194642] hover:bg-gray-50">
-              <i class="fas fa-upload mr-1"></i> Téléverser le logo
-            </button>
-            <p class="text-xs text-gray-400 mt-1">PNG, JPG, WEBP ou SVG — 5 Mo max. Remplace le logo par défaut sur tous les bulletins générés ensuite.</p>
-            <p id="logo-status" class="text-xs mt-1"></p>
-          </div>
+          <img src="/payroll/logo-arbre-bio-africa.png" alt="Arbre Bio Africa" class="h-12 w-auto border border-gray-200 rounded-lg p-1 bg-white" />
+          <p class="text-xs text-gray-400">Logo Arbre Bio Africa appliqué par défaut à tous les bulletins, anciens et nouveaux.</p>
         </div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -105,7 +95,7 @@ const { base = '/admin/careers' } = Astro.props;
         </div>
       </div>
       <div class="mb-4">
-        <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="set-rules">Règles légales (JSON — barème ITS, CNPS, CMU, FDFP)</label>
+        <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="set-rules">Règles légales (JSON — barème ITS, CNPS, CMU, FDFP, SMIG, prime d'ancienneté, heures sup., plafond transport)</label>
         <textarea id="set-rules" rows="14" class="w-full rounded-lg border-gray-200 text-xs font-mono"></textarea>
         <p class="text-xs text-gray-400 mt-1">Modifier uniquement en cas de changement de la loi ivoirienne. Les bulletins déjà générés conservent leurs règles d'origine.</p>
       </div>
@@ -119,8 +109,7 @@ const { base = '/admin/careers' } = Astro.props;
 </div>
 <script>
   import { authFetch } from "../../lib/supabase";
-  import { shrinkImage } from "../../scripts/shrinkImage";
-  import { readJsonSafe, SERVER_UPLOAD_LIMIT, formatMB } from "../../scripts/uploadHelpers";
+  import { normalizeRules } from "../../lib/payroll/rules";
 
   // Same panel serves /admin/careers/… and the HR portal /hr/…
   const CAREERS_BASE = document.getElementById('careers-root')?.dataset.base || '/admin/careers';
@@ -160,13 +149,16 @@ const { base = '/admin/careers' } = Astro.props;
         const badge = s.status === 'validated'
           ? '<span class="text-xs px-2.5 py-1 rounded-full font-medium bg-green-100 text-green-700">Validé</span>'
           : '<span class="text-xs px-2.5 py-1 rounded-full font-medium bg-yellow-100 text-yellow-700">Brouillon</span>';
+        const warn = (s.warnings || []).length
+          ? ` <span class="text-xs text-red-600" title="${esc((s.warnings || []).join(' '))}"><i class="fas fa-exclamation-triangle"></i></span>`
+          : '';
         return `<tr>
           <td class="px-6 py-3 font-mono text-xs font-semibold">${esc(p.matricule)}</td>
           <td class="px-6 py-3 font-medium text-gray-800">${esc(p.employee?.full_name)}</td>
           <td class="px-6 py-3 text-right">${fmt(t.brut)} F</td>
           <td class="px-6 py-3 text-right">${fmt(t.cotisationsSalariales)} F</td>
           <td class="px-6 py-3 text-right font-bold text-[#194642]">${fmt(t.netAPayer)} F</td>
-          <td class="px-6 py-3">${badge}</td>
+          <td class="px-6 py-3 whitespace-nowrap">${badge}${warn}</td>
           <td class="px-6 py-3 text-right whitespace-nowrap">
             <a href="${CAREERS_BASE}/payroll/slip/${s.id}/" class="text-[#194642] hover:underline text-xs font-semibold mr-3"><i class="fas fa-print"></i> Voir / Imprimer</a>
             ${s.status === 'draft' ? `<button data-validate="${s.id}" class="text-green-600 hover:underline text-xs font-semibold mr-3"><i class="fas fa-check"></i> Valider</button>` : ''}
@@ -192,7 +184,8 @@ const { base = '/admin/careers' } = Astro.props;
       const ok = (data.results || []).filter((r: any) => r.status === 'generated' || r.status === 'regenerated').length;
       const skipped = (data.results || []).filter((r: any) => r.status === 'skipped_validated').length;
       const errors = (data.results || []).filter((r: any) => r.status === 'error');
-      runStatus.textContent = `✅ ${ok} généré(s)${skipped ? `, ${skipped} déjà validé(s)` : ''}${errors.length ? `, ${errors.length} erreur(s)` : ''}`;
+      const warned = (data.results || []).filter((r: any) => r.warnings?.length);
+      runStatus.textContent = `✅ ${ok} généré(s)${skipped ? `, ${skipped} déjà validé(s)` : ''}${errors.length ? `, ${errors.length} erreur(s)` : ''}${warned.length ? ` — ⚠️ ${warned.length} bulletin(s) à vérifier (minimum légal) : ${warned.map((r: any) => r.matricule).join(', ')}` : ''}`;
       if (errors.length) console.error('Payroll generation errors:', errors);
     } catch (e: any) {
       runStatus.textContent = `❌ ${e.message || 'Erreur'}`;
@@ -266,52 +259,11 @@ const { base = '/admin/careers' } = Astro.props;
       if (data.settings) {
         (document.getElementById('set-cnps') as HTMLInputElement).value = data.settings.company_cnps_number || '';
         (document.getElementById('set-ncc') as HTMLInputElement).value = data.settings.company_contribuable_number || '';
-        (document.getElementById('set-rules') as HTMLTextAreaElement).value = JSON.stringify(data.settings.rules, null, 2);
-        showLogoPreview(data.settings.logo_url || '');
+        (document.getElementById('set-rules') as HTMLTextAreaElement).value = JSON.stringify(normalizeRules(data.settings.rules), null, 2);
       }
     } catch { /* leave blank */ }
   });
 
-  function showLogoPreview(url: string) {
-    const img = document.getElementById('logo-preview') as HTMLImageElement;
-    const placeholder = document.getElementById('logo-placeholder')!;
-    if (url) {
-      img.src = url;
-      img.classList.remove('hidden');
-      placeholder.classList.add('hidden');
-    } else {
-      img.classList.add('hidden');
-      placeholder.classList.remove('hidden');
-    }
-  }
-
-  const logoFileInput = document.getElementById('logo-file') as HTMLInputElement;
-  document.getElementById('btn-upload-logo')!.addEventListener('click', () => logoFileInput.click());
-  logoFileInput.addEventListener('change', async () => {
-    const file = logoFileInput.files?.[0];
-    if (!file) return;
-    const logoStatus = document.getElementById('logo-status')!;
-    logoStatus.textContent = 'Téléversement…';
-    logoStatus.className = 'text-xs mt-1 text-gray-500';
-    try {
-      // SVGs are left as-is; raster logos are shrunk to stay under the 4 MB server limit.
-      const upload = file.type === 'image/svg+xml' ? file : await shrinkImage(file, 1200, 0.9);
-      if (upload.size > SERVER_UPLOAD_LIMIT) throw new Error(`Fichier trop volumineux (${formatMB(upload.size)}, max 4 Mo)`);
-      const form = new FormData();
-      form.append('file', upload);
-      const res = await authFetch('/api/admin/careers/payroll-logo/', { method: 'POST', body: form });
-      const data = await readJsonSafe(res);
-      if (!res.ok || !data.url) throw new Error(data.error || 'Erreur de téléversement');
-      showLogoPreview(data.url);
-      logoStatus.textContent = '✅ Logo mis à jour — utilisé sur les prochains bulletins générés';
-      logoStatus.className = 'text-xs mt-1 text-green-600';
-    } catch (e: any) {
-      logoStatus.textContent = `❌ ${e.message || 'Erreur de téléversement'}`;
-      logoStatus.className = 'text-xs mt-1 text-red-600';
-    } finally {
-      logoFileInput.value = '';
-    }
-  });
   settingsModal.querySelectorAll('[data-close-settings]').forEach((b) =>
     b.addEventListener('click', () => { settingsModal.classList.add('hidden'); settingsModal.classList.remove('flex'); }));
 

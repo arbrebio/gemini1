@@ -79,8 +79,19 @@ const { base = '/admin/careers' } = Astro.props;
           <input id="f-transport" type="number" min="0" step="1" value="0" class="w-full rounded-lg border-gray-200 text-sm" />
         </div>
         <div>
+          <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="f-marital">Situation familiale</label>
+          <select id="f-marital" class="w-full rounded-lg border-gray-200 text-sm">
+            <option value="">—</option><option value="celibataire">Célibataire</option><option value="marie">Marié(e)</option><option value="divorce">Divorcé(e)</option><option value="veuf">Veuf / veuve</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="f-children">Enfants à charge</label>
+          <input id="f-children" type="number" min="0" step="1" value="0" class="w-full rounded-lg border-gray-200 text-sm" />
+        </div>
+        <div>
           <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="f-parts">Parts IGR</label>
           <select id="f-parts" class="w-full rounded-lg border-gray-200 text-sm"></select>
+          <p class="text-[11px] text-gray-400 mt-1">Calculées depuis la situation familiale (modifiable).</p>
         </div>
         <div>
           <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="f-cmu">Ayants droit CMU</label>
@@ -94,10 +105,16 @@ const { base = '/admin/careers' } = Astro.props;
           <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="f-bank">N° de compte bancaire</label>
           <input id="f-bank" type="text" class="w-full rounded-lg border-gray-200 text-sm" />
         </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="f-bareme">Grille du barème (secteur agricole, 2023)</label>
+          <select id="f-bareme" class="w-full rounded-lg border-gray-200 text-sm"><option value="">— Aucune —</option></select>
+        </div>
         <div>
           <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="f-category">Catégorie</label>
-          <input id="f-category" type="text" class="w-full rounded-lg border-gray-200 text-sm" />
+          <input id="f-category" type="text" list="f-category-list" class="w-full rounded-lg border-gray-200 text-sm" />
+          <datalist id="f-category-list"></datalist>
         </div>
+        <p id="f-minimum" class="md:col-span-3 text-xs text-gray-500 -mt-2"></p>
         <div>
           <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="f-grade">Grade</label>
           <input id="f-grade" type="text" class="w-full rounded-lg border-gray-200 text-sm" />
@@ -111,6 +128,23 @@ const { base = '/admin/careers' } = Astro.props;
           <select id="f-salary-type" class="w-full rounded-lg border-gray-200 text-sm">
             <option>Mensuel</option><option>Journalier</option><option>Horaire</option>
           </select>
+        </div>
+        <div id="f-unit-rate-wrap" class="hidden">
+          <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="f-unit-rate"><span id="f-unit-rate-label">Taux journalier</span> (CFA)</label>
+          <input id="f-unit-rate" type="number" min="0" step="1" value="0" class="w-full rounded-lg border-gray-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="f-hours">Horaire de référence</label>
+          <select id="f-hours" class="w-full rounded-lg border-gray-200 text-sm">
+            <option value="173.33">173,33 h / mois (40 h / semaine)</option>
+            <option value="208">208 h / mois (48 h / semaine, exploitation agricole)</option>
+          </select>
+        </div>
+        <div class="flex items-end pb-2">
+          <label class="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+            <input id="f-prime-anc" type="checkbox" checked class="rounded border-gray-300 text-[#194642]" />
+            Prime d'ancienneté (2 % à 2 ans, +1 %/an, max 25 %)
+          </label>
         </div>
         <div>
           <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="f-payment">Mode de paiement</label>
@@ -145,6 +179,8 @@ const { base = '/admin/careers' } = Astro.props;
 </div>
 <script>
   import { authFetch } from "../../lib/supabase";
+  import { BAREMES, findBareme, minimumMonthlyFor, revalued2023 } from "../../lib/payroll/baremes";
+  import { computePartsIgr } from "../../lib/payroll/parts";
 
   const esc = (v: unknown) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   const fmt = (n: number) => new Intl.NumberFormat('fr-FR').format(Math.round(n || 0));
@@ -152,6 +188,54 @@ const { base = '/admin/careers' } = Astro.props;
 
   const partsSel = $('f-parts') as HTMLSelectElement;
   for (let p = 1; p <= 5; p += 0.5) partsSel.add(new Option(p.toFixed(1), String(p)));
+
+  const baremeSel = $('f-bareme') as HTMLSelectElement;
+  for (const b of BAREMES) baremeSel.add(new Option(b.label, b.id));
+
+  function refreshCategories() {
+    const b = findBareme(baremeSel.value);
+    const unit = b?.unit === 'jour' ? ' F/jour' : ' F/mois';
+    $('f-category-list').innerHTML = (b?.categories || [])
+      .map((c) => `<option value="${esc(c.code)}">${esc(c.code)} — ${fmt(revalued2023(c.base2015))}${unit}${c.label ? ' · ' + esc(c.label) : ''}</option>`).join('');
+    refreshMinimum();
+  }
+  function refreshMinimum() {
+    const m = minimumMonthlyFor(baremeSel.value, $('f-category').value);
+    const el = $('f-minimum');
+    if (!baremeSel.value) { el.textContent = 'Choisissez la grille et la catégorie pour contrôler le minimum légal et calculer la prime d\'ancienneté sur le salaire catégoriel.'; el.className = 'md:col-span-3 text-xs text-gray-500 -mt-2'; return; }
+    if (!m) { el.textContent = 'Catégorie inconnue dans cette grille.'; el.className = 'md:col-span-3 text-xs text-amber-600 -mt-2'; return; }
+    const base = Number($('f-base').value || 0);
+    const ok = $('f-salary-type').value !== 'Mensuel' || base >= m.monthlyMinimum;
+    el.innerHTML = `Minimum catégoriel 2023 : <strong>${fmt(m.monthlyMinimum)} F / mois</strong>` +
+      (m.unit === 'jour' ? ` (grille journalière ${fmt(m.bareme2023)} F/jour)` : '') +
+      (m.smigApplies ? ' — le SMIG (75 000 F) s\'applique' : '') +
+      (ok ? '' : ` — ⚠️ le salaire de base saisi (${fmt(base)} F) est inférieur`);
+    el.className = `md:col-span-3 text-xs -mt-2 ${ok ? 'text-gray-600' : 'text-red-600 font-semibold'}`;
+  }
+  function refreshUnitRate() {
+    const type = $('f-salary-type').value;
+    $('f-unit-rate-wrap').classList.toggle('hidden', type === 'Mensuel');
+    $('f-unit-rate-label').textContent = type === 'Horaire' ? 'Taux horaire' : 'Taux journalier';
+    refreshMinimum();
+  }
+  function refreshParts() {
+    if (!$('f-marital').value) return;
+    const children = Number($('f-children').value || 0);
+    partsSel.value = String(computePartsIgr($('f-marital').value, children));
+    // CMU : conjoint + enfants à charge, proposé tant que l'utilisateur n'a pas saisi sa propre valeur.
+    const cmu = $('f-cmu');
+    if (!Number(cmu.value || 0) || cmu.dataset.auto === '1') {
+      cmu.value = String(($('f-marital').value === 'marie' ? 1 : 0) + children);
+      cmu.dataset.auto = '1';
+    }
+  }
+  $('f-cmu').addEventListener('input', () => { $('f-cmu').dataset.auto = ''; });
+  baremeSel.addEventListener('change', refreshCategories);
+  $('f-category').addEventListener('input', refreshMinimum);
+  $('f-base').addEventListener('input', refreshMinimum);
+  $('f-salary-type').addEventListener('change', refreshUnitRate);
+  $('f-marital').addEventListener('change', refreshParts);
+  $('f-children').addEventListener('input', refreshParts);
 
   const modal = $('profile-modal');
   const body = $('profiles-body');
@@ -187,7 +271,7 @@ const { base = '/admin/careers' } = Astro.props;
         <tr>
           <td class="px-6 py-3 font-mono text-xs font-semibold">${esc(p.matricule)}</td>
           <td class="px-6 py-3 font-medium text-gray-800">${esc(empName(p.employee))}<div class="text-xs text-gray-400">${esc(p.employee?.job_title || '')}</div></td>
-          <td class="px-6 py-3 text-right">${fmt(Number(p.base_salary))} F</td>
+          <td class="px-6 py-3 text-right">${p.salary_type && p.salary_type !== 'Mensuel' ? `${fmt(Number(p.unit_rate))} F/${p.salary_type === 'Horaire' ? 'h' : 'jour'}` : `${fmt(Number(p.base_salary))} F`}${p.category ? `<div class="text-xs text-gray-400">Cat. ${esc(p.category)}</div>` : ''}</td>
           <td class="px-6 py-3 text-right">${fmt(Number(p.sursalaire))} F</td>
           <td class="px-6 py-3 text-right">${fmt(Number(p.transport_allowance))} F</td>
           <td class="px-6 py-3 text-center">${Number(p.parts_igr).toFixed(1)}</td>
@@ -225,6 +309,7 @@ const { base = '/admin/careers' } = Astro.props;
     $('f-transport').value = profile ? Number(profile.transport_allowance) : 0;
     partsSel.value = profile ? String(Number(profile.parts_igr)) : '1';
     $('f-cmu').value = profile?.cmu_dependents ?? 0;
+    $('f-cmu').dataset.auto = '';
     $('f-cnps').value = profile?.employee_cnps_number || '';
     $('f-bank').value = profile?.bank_account || '';
     $('f-category').value = profile?.category || '';
@@ -233,6 +318,14 @@ const { base = '/admin/careers' } = Astro.props;
     $('f-salary-type').value = profile?.salary_type || 'Mensuel';
     $('f-payment').value = profile?.payment_method || 'Virement';
     $('f-active').checked = profile ? !!profile.active : true;
+    baremeSel.value = profile?.bareme_id || '';
+    $('f-marital').value = profile?.marital_status || '';
+    $('f-children').value = profile?.children_count ?? 0;
+    $('f-unit-rate').value = profile ? Number(profile.unit_rate || 0) : 0;
+    $('f-hours').value = String(Number(profile?.monthly_hours || 173.33)) === '208' ? '208' : '173.33';
+    $('f-prime-anc').checked = profile ? profile.prime_anciennete !== false : true;
+    refreshCategories();
+    refreshUnitRate();
     $('extra-lines').innerHTML = '';
     (profile?.extra_lines || []).forEach((l: any) => extraLineRow(l));
     $('modal-status').textContent = '';
@@ -269,6 +362,12 @@ const { base = '/admin/careers' } = Astro.props;
       seniority_date: $('f-seniority').value || null,
       extra_lines: extraLines,
       active: $('f-active').checked,
+      bareme_id: baremeSel.value || null,
+      marital_status: $('f-marital').value || null,
+      children_count: Number($('f-children').value || 0),
+      unit_rate: Number($('f-unit-rate').value || 0),
+      monthly_hours: Number($('f-hours').value),
+      prime_anciennete: $('f-prime-anc').checked,
     };
     if ($('f-id').value) payload.id = $('f-id').value;
 
