@@ -2,7 +2,18 @@
 // BULLETIN DE PAIE — SAGE Paie layout. Pure rendering: every figure comes
 // from the stored lines/totals/cumuls; no math happens here.
 
-import { COMPANY, LOGO_SVG } from '../companyInfo';
+import { COMPANY } from '../companyInfo';
+
+/** Official logo (public/payroll/), printed on every payslip. */
+export const DEFAULT_PAYROLL_LOGO = '/payroll/logo-arbre-bio-africa.png';
+
+// Cotisation lines grouped under headings so the CNPS block is clearly identified.
+const COTISATION_GROUPS: Array<{ title: string; codes: string[]; subtotal?: string }> = [
+  { title: 'Impôt sur salaire', codes: ['5250'] },
+  { title: 'Cotisations CNPS', codes: ['15200', '15300', '15400'], subtotal: 'Total CNPS' },
+  { title: 'Couverture Maladie Universelle (CMU)', codes: ['15250', '15260'] },
+  { title: 'Taxes patronales (FDFP, ITS patronal)', codes: ['15900', '16000', '16010', '15660'] },
+];
 import { formatCFA, formatDateShort, formatNombre, formatTaux } from './format';
 import type { Cumuls, PayslipLine, PayslipTotals } from './types';
 
@@ -62,6 +73,28 @@ function lineRow(l: PayslipLine): string {
   );
 }
 
+function renderCotisations(cotisations: PayslipLine[]): string {
+  const used = new Set<string>();
+  let html = '';
+  for (const group of COTISATION_GROUPS) {
+    const rows = group.codes.map((c) => cotisations.find((l) => l.code === c)).filter(Boolean) as PayslipLine[];
+    if (!rows.length) continue;
+    rows.forEach((l) => used.add(l.code));
+    html += `<tr class="row-group"><td></td><td class="c-label" colspan="8">${esc(group.title)}</td></tr>`;
+    html += rows.map(lineRow).join('');
+    if (group.subtotal) {
+      const sal = rows.reduce((n, l) => n + (l.salarial?.retenue || 0), 0);
+      const pat = rows.reduce((n, l) => n + (l.patronal?.retenue || 0), 0);
+      html += '<tr class="row-subtotal"><td></td>' +
+        `<td class="c-label">${esc(group.subtotal)}</td><td></td><td></td><td></td><td></td>` +
+        `<td class="c-num">${money(sal)}</td><td></td><td class="c-num">${money(pat)}</td></tr>`;
+    }
+  }
+  const others = cotisations.filter((l) => !used.has(l.code));
+  if (others.length) html += `<tr class="row-group"><td></td><td class="c-label" colspan="8">Autres cotisations</td></tr>` + others.map(lineRow).join('');
+  return html;
+}
+
 export function renderBulletin(slip: SlipRow): string {
   const p = slip.profile_snapshot;
   const emp = p.employee;
@@ -69,11 +102,9 @@ export function renderBulletin(slip: SlipRow): string {
   const cnps = company.cnps_number || COMPANY.cnpsEmployer;
   // N° Contribuable is a full string ("2305213 D") — rendered verbatim.
   const ncc = company.contribuable_number || COMPANY.contribuablePayroll;
-  // Official logo uploaded by the admin in Payroll Settings; falls back to
-  // the generic inline mark only until one has been uploaded.
-  const logoHtml = company.logo_url
-    ? `<img src="${esc(company.logo_url)}" alt="${esc(COMPANY.name)}" />`
-    : LOGO_SVG;
+  // Official "Arbre Bio Africa" logo on every slip, old and new (the logo
+  // stored in company_snapshot is no longer used).
+  const logoHtml = `<img src="${DEFAULT_PAYROLL_LOGO}" alt="Arbre Bio Africa" />`;
 
   const gains = slip.lines.filter((l) => l.kind === 'gain');
   const cotisations = slip.lines.filter((l) => l.kind === 'cotisation');
@@ -176,7 +207,7 @@ export function renderBulletin(slip: SlipRow): string {
         <td class="c-num"><strong>${money(t.brut)}</strong></td>
         <td></td><td></td><td></td>
       </tr>
-      ${cotisations.map(lineRow).join('')}
+      ${renderCotisations(cotisations)}
       <tr class="row-total">
         <td></td><td class="c-label"><strong>Total Cotisations</strong></td>
         <td></td><td></td><td></td><td></td>
@@ -253,9 +284,9 @@ export const BULLETIN_CSS = `
     padding: 6px; margin-bottom: 12px; font-size: 12px;
   }
   .b-header { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid #194642; }
-  .b-company { display: flex; align-items: flex-start; gap: 12px; }
+  .b-company { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   .b-logo { flex-shrink: 0; }
-  .b-logo svg, .b-logo img { width: 64px; height: 64px; object-fit: contain; }
+  .b-logo img { display: block; height: 44px; width: auto; max-width: 280px; object-fit: contain; }
   .b-company-info { font-size: 10.5px; line-height: 1.55; color: #333; }
   .co-name { font-size: 13px; font-weight: 700; color: #194642; margin-bottom: 1px; }
   .co-ids { margin-top: 3px; }
@@ -282,6 +313,8 @@ export const BULLETIN_CSS = `
   td.c-label, th.c-label { text-align: left; }
   td.c-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   tr.row-total td { background: #eef4ee; border-top: 1.5px solid #194642; }
+  tr.row-group td { background: #f4f8f4; color: #194642; font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: .4px; padding-top: 4px; }
+  tr.row-subtotal td { font-weight: 700; background: #fafcfa; }
   tr.row-net td { background: #194642; color: #fff; border: 1px solid #194642; font-size: 12.5px; }
   tr.row-net td.c-net { font-size: 14px; letter-spacing: .5px; }
   table.b-cumuls td.c-net { font-weight: 700; }
