@@ -36,11 +36,18 @@ const profileSchema = z.object({
   bank_account: z.string().max(80).nullable().optional(),
   category: z.string().max(30).nullable().optional(),
   grade: z.string().max(50).nullable().optional(),
-  salary_type: z.string().max(30).default('Mensuel'),
+  salary_type: z.enum(['Mensuel', 'Journalier', 'Horaire']).default('Mensuel'),
   payment_method: z.string().max(30).default('Virement'),
   seniority_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   extra_lines: z.array(extraLineSchema).default([]),
   active: z.boolean().default(true),
+  // Secteur agricole (migration 20261215000000)
+  bareme_id: z.string().max(40).nullable().optional(),
+  marital_status: z.enum(['celibataire', 'marie', 'divorce', 'veuf']).nullable().optional(),
+  children_count: z.number().int().min(0).max(30).default(0),
+  unit_rate: z.number().min(0).default(0),
+  monthly_hours: z.number().positive().max(400).default(173.33),
+  prime_anciennete: z.boolean().default(true),
 });
 
 // GET — list payroll profiles joined with employee identity (or single via ?employee_id=)

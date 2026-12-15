@@ -6,3 +6,6 @@ export * from './engine';
 export * from './cumuls';
 export * from './format';
 export * from './conges';
+export * from './baremes';
+export * from './parts';
+export * from './rules';

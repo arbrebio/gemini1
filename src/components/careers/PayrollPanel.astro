@@ -105,7 +105,7 @@ const { base = '/admin/careers' } = Astro.props;
         </div>
       </div>
       <div class="mb-4">
-        <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="set-rules">Règles légales (JSON — barème ITS, CNPS, CMU, FDFP)</label>
+        <label class="block text-xs font-medium text-gray-500 uppercase mb-1" for="set-rules">Règles légales (JSON — barème ITS, CNPS, CMU, FDFP, SMIG, prime d'ancienneté, heures sup., plafond transport)</label>
         <textarea id="set-rules" rows="14" class="w-full rounded-lg border-gray-200 text-xs font-mono"></textarea>
         <p class="text-xs text-gray-400 mt-1">Modifier uniquement en cas de changement de la loi ivoirienne. Les bulletins déjà générés conservent leurs règles d'origine.</p>
       </div>
@@ -121,6 +121,7 @@ const { base = '/admin/careers' } = Astro.props;
   import { authFetch } from "../../lib/supabase";
   import { shrinkImage } from "../../scripts/shrinkImage";
   import { readJsonSafe, SERVER_UPLOAD_LIMIT, formatMB } from "../../scripts/uploadHelpers";
+  import { normalizeRules } from "../../lib/payroll/rules";
 
   // Same panel serves /admin/careers/… and the HR portal /hr/…
   const CAREERS_BASE = document.getElementById('careers-root')?.dataset.base || '/admin/careers';
@@ -160,13 +161,16 @@ const { base = '/admin/careers' } = Astro.props;
         const badge = s.status === 'validated'
           ? '<span class="text-xs px-2.5 py-1 rounded-full font-medium bg-green-100 text-green-700">Validé</span>'
           : '<span class="text-xs px-2.5 py-1 rounded-full font-medium bg-yellow-100 text-yellow-700">Brouillon</span>';
+        const warn = (s.warnings || []).length
+          ? ` <span class="text-xs text-red-600" title="${esc((s.warnings || []).join(' '))}"><i class="fas fa-exclamation-triangle"></i></span>`
+          : '';
         return `<tr>
           <td class="px-6 py-3 font-mono text-xs font-semibold">${esc(p.matricule)}</td>
           <td class="px-6 py-3 font-medium text-gray-800">${esc(p.employee?.full_name)}</td>
           <td class="px-6 py-3 text-right">${fmt(t.brut)} F</td>
           <td class="px-6 py-3 text-right">${fmt(t.cotisationsSalariales)} F</td>
           <td class="px-6 py-3 text-right font-bold text-[#194642]">${fmt(t.netAPayer)} F</td>
-          <td class="px-6 py-3">${badge}</td>
+          <td class="px-6 py-3 whitespace-nowrap">${badge}${warn}</td>
           <td class="px-6 py-3 text-right whitespace-nowrap">
             <a href="${CAREERS_BASE}/payroll/slip/${s.id}/" class="text-[#194642] hover:underline text-xs font-semibold mr-3"><i class="fas fa-print"></i> Voir / Imprimer</a>
             ${s.status === 'draft' ? `<button data-validate="${s.id}" class="text-green-600 hover:underline text-xs font-semibold mr-3"><i class="fas fa-check"></i> Valider</button>` : ''}
@@ -192,7 +196,8 @@ const { base = '/admin/careers' } = Astro.props;
       const ok = (data.results || []).filter((r: any) => r.status === 'generated' || r.status === 'regenerated').length;
       const skipped = (data.results || []).filter((r: any) => r.status === 'skipped_validated').length;
       const errors = (data.results || []).filter((r: any) => r.status === 'error');
-      runStatus.textContent = `✅ ${ok} généré(s)${skipped ? `, ${skipped} déjà validé(s)` : ''}${errors.length ? `, ${errors.length} erreur(s)` : ''}`;
+      const warned = (data.results || []).filter((r: any) => r.warnings?.length);
+      runStatus.textContent = `✅ ${ok} généré(s)${skipped ? `, ${skipped} déjà validé(s)` : ''}${errors.length ? `, ${errors.length} erreur(s)` : ''}${warned.length ? ` — ⚠️ ${warned.length} bulletin(s) à vérifier (minimum légal) : ${warned.map((r: any) => r.matricule).join(', ')}` : ''}`;
       if (errors.length) console.error('Payroll generation errors:', errors);
     } catch (e: any) {
       runStatus.textContent = `❌ ${e.message || 'Erreur'}`;
@@ -266,7 +271,7 @@ const { base = '/admin/careers' } = Astro.props;
       if (data.settings) {
         (document.getElementById('set-cnps') as HTMLInputElement).value = data.settings.company_cnps_number || '';
         (document.getElementById('set-ncc') as HTMLInputElement).value = data.settings.company_contribuable_number || '';
-        (document.getElementById('set-rules') as HTMLTextAreaElement).value = JSON.stringify(data.settings.rules, null, 2);
+        (document.getElementById('set-rules') as HTMLTextAreaElement).value = JSON.stringify(normalizeRules(data.settings.rules), null, 2);
         showLogoPreview(data.settings.logo_url || '');
       }
     } catch { /* leave blank */ }

@@ -28,6 +28,16 @@ const rulesSchema = z.object({
   its_patronal_rate: z.number().min(0).max(1),
   cmu_unit: z.number().min(0),
   monthly_hours: z.number().min(0),
+  smig_monthly: z.number().min(0).optional(),
+  prime_anciennete: z.object({
+    enabled: z.boolean(),
+    min_years: z.number().min(0),
+    start_rate: z.number().min(0).max(1),
+    step_rate: z.number().min(0).max(1),
+    max_rate: z.number().min(0).max(1),
+  }).optional(),
+  overtime_rates: z.object({ hs15: z.number().min(0), hs50: z.number().min(0), hs75: z.number().min(0), hs100: z.number().min(0) }).optional(),
+  transport_exempt_cap: z.number().min(0).nullable().optional(),
 });
 
 // Identifiers stay TEXT and are never stripped of letters/spaces ("2305213 D").

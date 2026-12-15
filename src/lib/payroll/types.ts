@@ -22,6 +22,52 @@ export interface PayrollRules {
   /** CMU: cotisation per covered person per month. */
   cmu_unit: number;
   monthly_hours: number;
+  /** SMIG mensuel (75 000 F depuis le 1er janvier 2023). */
+  smig_monthly?: number;
+  /** Prime d'ancienneté (Convention collective interprofessionnelle). */
+  prime_anciennete?: PrimeAncienneteRule;
+  /** Majorations des heures supplémentaires (décret 96-203). */
+  overtime_rates?: OvertimeRates;
+  /** Plafond exonéré de l'indemnité de transport (null = totalement exonérée, comme SAGE). */
+  transport_exempt_cap?: number | null;
+}
+
+export interface PrimeAncienneteRule {
+  enabled: boolean;
+  /** Années complètes avant la première prime (2). */
+  min_years: number;
+  /** Taux à min_years (0,02). */
+  start_rate: number;
+  /** Taux ajouté par année complète supplémentaire (0,01). */
+  step_rate: number;
+  /** Taux maximal (0,25). */
+  max_rate: number;
+}
+
+export interface OvertimeRates {
+  /** 41e à 46e heure (jour ouvrable). */
+  hs15: number;
+  /** Au-delà de la 46e heure. */
+  hs50: number;
+  /** Nuit, ou dimanche / jour férié de jour. */
+  hs75: number;
+  /** Dimanche / jour férié de nuit. */
+  hs100: number;
+}
+
+export type PayBasis = 'Mensuel' | 'Journalier' | 'Horaire';
+
+/** Éléments variables du mois, saisis sur le brouillon du bulletin (comme dans SAGE). */
+export interface SlipVariables {
+  /** Mensuel : jours payés sur 30. Journalier : jours travaillés. */
+  days_worked?: number | null;
+  /** Horaire : heures normales travaillées dans le mois. */
+  hours_worked?: number | null;
+  overtime?: Partial<Record<keyof OvertimeRates, number>>;
+  /** Primes ou indemnités du mois seulement. */
+  primes?: Array<{ label: string; amount: number; taxable: boolean }>;
+  /** Avances, acomptes, prêts… retenus après le net. */
+  retenues?: Array<{ label: string; amount: number }>;
 }
 
 export interface ExtraLine {
@@ -39,6 +85,18 @@ export interface ProfileInput {
   partsIgr: number;
   cmuDependents: number;
   extraLines?: ExtraLine[];
+  /** Mensuel (défaut), Journalier ou Horaire. */
+  payBasis?: PayBasis;
+  /** Taux journalier ou horaire (Journalier / Horaire). */
+  unitRate?: number;
+  /** Horaire mensuel de référence : 173,33 h (40 h/sem.) ou 208 h (48 h/sem., exploitations agricoles). */
+  monthlyHours?: number;
+  /** Années complètes d'ancienneté à la fin de la période (prime d'ancienneté). */
+  seniorityYears?: number;
+  /** false → pas de prime d'ancienneté pour ce salarié. */
+  primeAnciennete?: boolean;
+  /** Salaire minimum catégoriel mensuel (barème 2023) pour le contrôle légal. */
+  minimumMonthly?: number | null;
 }
 
 export interface PayslipLinePart {
@@ -73,6 +131,8 @@ export interface PayslipTotals {
   avantagesNature: number;
   heuresTravaillees: number;
   heuresSupplementaires: number;
+  /** Avances / acomptes retenus après le net (0 si aucun). */
+  autresRetenues?: number;
   netAPayer: number;
 }
 
@@ -80,6 +140,8 @@ export interface ComputedSlip {
   lines: PayslipLine[];
   totals: PayslipTotals;
   its: { gross: number; ricf: number; net: number };
+  /** Contrôles légaux non bloquants (minimum catégoriel, SMIG…). */
+  warnings: string[];
 }
 
 export interface Cumuls {

@@ -41,7 +41,21 @@
       #conges-editor input { border: 1px solid #c8d5c0; border-radius: 5px; padding: 5px 8px; font-size: 12.5px; }
       #conges-editor .date-pair { display: flex; gap: 6px; align-items: center; }
       #conges-status { font-size: 11.5px; color: #5b6f66; margin-left: 8px; }
-      @media print { #conges-editor { display: none !important; } }
+      #variables-editor, #warnings-box {
+        display: none; background: #fff; border: 1px solid #c8d5c0; border-radius: 8px;
+        padding: 16px 20px; margin: 0 auto 16px; max-width: 800px; font-size: 12.5px;
+      }
+      #warnings-box { background: #fff4f2; border-color: #f2b8ad; color: #a3261a; }
+      #warnings-box li { margin-left: 18px; }
+      #variables-editor h2 { font-size: 13px; color: #194642; margin-bottom: 10px; }
+      #variables-editor .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 10px; }
+      #variables-editor label { display: block; font-size: 10.5px; color: #5b6f66; text-transform: uppercase; margin-bottom: 3px; }
+      #variables-editor input, #variables-editor select { border: 1px solid #c8d5c0; border-radius: 5px; padding: 5px 8px; font-size: 12.5px; }
+      #variables-editor .list-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+      #variables-editor .list-row label { display: inline-flex; margin: 0; }
+      #variables-editor .link { background: none; border: none; color: #194642; font-weight: 600; cursor: pointer; font-size: 12px; }
+      #variables-status { font-size: 11.5px; color: #5b6f66; margin-left: 8px; }
+      @media print { #conges-editor, #variables-editor, #warnings-box { display: none !important; } }
     </style>
   </head>
   <body>
@@ -60,6 +74,39 @@
     <div id="page-wrap">
       <div id="loading">⏳ Chargement du bulletin…</div>
       <div id="error-msg">❌ <span id="error-text">Erreur de chargement</span></div>
+
+      <div id="warnings-box"><strong><i class="fas fa-exclamation-triangle"></i> Contrôles légaux</strong><ul id="warnings-list"></ul></div>
+
+      <div id="variables-editor">
+        <h2><i class="fas fa-calculator"></i> Éléments variables du mois (brouillon uniquement)</h2>
+        <div class="row">
+          <div>
+            <label for="var-days" id="var-days-label">Jours payés (sur 30)</label>
+            <input id="var-days" type="number" min="0" max="31" step="0.5" style="width:110px" />
+          </div>
+          <div id="var-hours-wrap" style="display:none">
+            <label for="var-hours">Heures normales travaillées</label>
+            <input id="var-hours" type="number" min="0" step="0.5" style="width:130px" />
+          </div>
+          <div><label for="var-hs15">H. sup. 15 %</label><input id="var-hs15" type="number" min="0" step="0.5" style="width:90px" /></div>
+          <div><label for="var-hs50">H. sup. 50 %</label><input id="var-hs50" type="number" min="0" step="0.5" style="width:90px" /></div>
+          <div><label for="var-hs75">H. sup. 75 %</label><input id="var-hs75" type="number" min="0" step="0.5" style="width:90px" /></div>
+          <div><label for="var-hs100">H. sup. 100 %</label><input id="var-hs100" type="number" min="0" step="0.5" style="width:90px" /></div>
+        </div>
+        <p style="font-size:11px;color:#5b6f66;margin:-4px 0 10px">15 % : 41ᵉ à 46ᵉ heure · 50 % : au-delà · 75 % : nuit, ou dimanche / férié de jour · 100 % : dimanche / férié de nuit.</p>
+        <label>Primes du mois</label>
+        <div id="var-primes"></div>
+        <button class="link" id="var-add-prime" type="button"><i class="fas fa-plus"></i> Ajouter une prime</button>
+        <label style="margin-top:10px">Avances, acomptes, prêts (retenus sur le net)</label>
+        <div id="var-retenues"></div>
+        <button class="link" id="var-add-retenue" type="button"><i class="fas fa-plus"></i> Ajouter une retenue</button>
+        <div class="row" style="margin-top:12px">
+          <button id="btn-save-variables" class="btn btn-white" style="background:#194642;color:#fff">
+            <i class="fas fa-sync"></i> Enregistrer et recalculer
+          </button>
+          <span id="variables-status"></span>
+        </div>
+      </div>
 
       <div id="conges-editor">
         <h2><i class="fas fa-umbrella-beach"></i> Congés pris pendant cette période (brouillon uniquement)</h2>
@@ -134,7 +181,13 @@
           const emp = data.slip.profile_snapshot?.employee?.full_name || '';
           document.title = `Bulletin de paie ${data.slip.profile_snapshot?.matricule || ''} — ${emp}`;
 
+          const warnings: string[] = data.slip.warnings || [];
+          const wBox = document.getElementById('warnings-box')!;
+          document.getElementById('warnings-list')!.innerHTML = warnings.map((w) => `<li>${escHtml(w)}</li>`).join('');
+          wBox.style.display = warnings.length ? 'block' : 'none';
+
           if (data.slip.status === 'draft') {
+            fillVariables(data.slip);
             const conges = data.slip.conges || {};
             $('cg-jours').value = conges._conge_pris_periode ?? 0;
             $('cg-acquis-manuel').value = conges.jours_acquis ?? 0;
@@ -149,6 +202,77 @@
           showError(e.message || 'Erreur de chargement');
         }
       }
+
+      const escHtml = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+      const variablesEditor = document.getElementById('variables-editor')!;
+      const variablesStatus = document.getElementById('variables-status')!;
+
+      function addListRow(container: string, item: { label?: string; amount?: number; taxable?: boolean } = {}, withTaxable = false) {
+        const row = document.createElement('div');
+        row.className = 'list-row';
+        row.innerHTML =
+          `<input class="v-label" placeholder="Libellé" value="${escHtml(item.label || '')}" style="flex:1" />` +
+          `<input class="v-amount" type="number" min="0" step="1" placeholder="Montant" value="${item.amount ?? ''}" style="width:120px" />` +
+          (withTaxable ? `<label style="display:inline-flex;gap:4px;align-items:center;text-transform:none;font-size:12px"><input class="v-taxable" type="checkbox" ${item.taxable !== false ? 'checked' : ''} /> Imposable</label>` : '') +
+          `<button type="button" class="link v-remove" title="Retirer"><i class="fas fa-times"></i></button>`;
+        row.querySelector('.v-remove')!.addEventListener('click', () => row.remove());
+        document.getElementById(container)!.appendChild(row);
+      }
+      document.getElementById('var-add-prime')!.addEventListener('click', () => addListRow('var-primes', {}, true));
+      document.getElementById('var-add-retenue')!.addEventListener('click', () => addListRow('var-retenues'));
+
+      function fillVariables(slip: any) {
+        const v = slip.variables || {};
+        const type = slip.profile_snapshot?.salary_type || 'Mensuel';
+        document.getElementById('var-days-label')!.textContent = type === 'Journalier' ? 'Jours travaillés' : 'Jours payés (sur 30)';
+        document.getElementById('var-hours-wrap')!.style.display = type === 'Horaire' ? 'block' : 'none';
+        $('var-days').parentElement!.style.display = type === 'Horaire' ? 'none' : 'block';
+        $('var-days').value = v.days_worked ?? (type === 'Journalier' ? 26 : 30);
+        $('var-hours').value = v.hours_worked ?? (slip.profile_snapshot?.monthly_hours || 173.33);
+        for (const k of ['hs15', 'hs50', 'hs75', 'hs100']) $(`var-${k}`).value = v.overtime?.[k] || '';
+        document.getElementById('var-primes')!.innerHTML = '';
+        document.getElementById('var-retenues')!.innerHTML = '';
+        (v.primes || []).forEach((p: any) => addListRow('var-primes', p, true));
+        (v.retenues || []).forEach((r: any) => addListRow('var-retenues', r));
+        variablesEditor.style.display = 'block';
+      }
+
+      function readList(container: string, withTaxable = false) {
+        return Array.from(document.querySelectorAll(`#${container} .list-row`)).map((row) => ({
+          label: (row.querySelector('.v-label') as HTMLInputElement).value.trim(),
+          amount: Number((row.querySelector('.v-amount') as HTMLInputElement).value || 0),
+          ...(withTaxable ? { taxable: (row.querySelector('.v-taxable') as HTMLInputElement).checked } : {}),
+        })).filter((r) => r.label && r.amount > 0);
+      }
+
+      document.getElementById('btn-save-variables')!.addEventListener('click', async () => {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return;
+        const num = (id: string) => ($(id).value === '' ? undefined : Number($(id).value));
+        const overtime: Record<string, number> = {};
+        for (const k of ['hs15', 'hs50', 'hs75', 'hs100']) { const n = num(`var-${k}`); if (n) overtime[k] = n; }
+        const variables = {
+          days_worked: num('var-days') ?? null,
+          hours_worked: num('var-hours') ?? null,
+          overtime,
+          primes: readList('var-primes', true),
+          retenues: readList('var-retenues'),
+        };
+        variablesStatus.textContent = 'Recalcul…';
+        try {
+          const res = await fetch('/api/admin/careers/payroll-slips', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'update_variables', slip_id: slipId, variables }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Erreur');
+          variablesStatus.textContent = '✅ Bulletin recalculé';
+          await load();
+        } catch (e: any) {
+          variablesStatus.textContent = `❌ ${e.message || 'Erreur'}`;
+        }
+      });
 
       document.getElementById('btn-save-conges')!.addEventListener('click', async () => {
         const { data: { session } } = await supabase.auth.getSession();
