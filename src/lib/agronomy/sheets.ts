@@ -110,13 +110,27 @@ const unesc = (s: string) => s.replace(/&(#x?[0-9a-f]+|lt|gt|quot|apos|amp);/gi,
 const texts = (x: string) => unesc([...x.replace(/<rPh[\s\S]*?<\/rPh>/g, '').matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => m[1]).join(''));
 
 export async function readXLSX(buf: Uint8Array): Promise<string[][]> {
+  const sheets = await readXLSXSheets(buf);
+  if (!sheets.length) throw new Error('no worksheet found');
+  return sheets[0].rows;
+}
+
+/** Every sheet, in workbook order, with its name. */
+export async function readXLSXSheets(buf: Uint8Array): Promise<{ name: string; rows: string[][] }[]> {
   const z = await unzip(buf, (n) => n === 'xl/sharedStrings.xml' || n === 'xl/workbook.xml' || n === 'xl/_rels/workbook.xml.rels' || /^xl\/worksheets\/[^/]+\.xml$/.test(n));
-  // First sheet in workbook order, not file order.
-  const rid = z.get('xl/workbook.xml')?.match(/<sheet\s[^>]*r:id="([^"]+)"/)?.[1];
-  const rel = [...(z.get('xl/_rels/workbook.xml.rels') ?? '').matchAll(/<Relationship\s[^>]*>/g)].map((m) => m[0]).find((r) => r.includes(`Id="${rid}"`))?.match(/Target="([^"]+)"/)?.[1];
-  const xml = z.get(rel ? (rel.startsWith('/') ? rel.slice(1) : 'xl/' + rel) : 'xl/worksheets/sheet1.xml');
-  if (!xml) throw new Error('no worksheet found');
+  const rels = [...(z.get('xl/_rels/workbook.xml.rels') ?? '').matchAll(/<Relationship\s[^>]*>/g)].map((m) => m[0]);
   const shared = [...(z.get('xl/sharedStrings.xml') ?? '').matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => texts(m[1]));
+  const list = [...(z.get('xl/workbook.xml') ?? '').matchAll(/<sheet\s[^>]*>/g)].map((m) => ({ name: unesc(m[0].match(/\bname="([^"]*)"/)?.[1] ?? ''), rid: m[0].match(/r:id="([^"]+)"/)?.[1] }));
+  const out: { name: string; rows: string[][] }[] = [];
+  for (const [i, sh] of (list.length ? list : [{ name: 'Sheet1', rid: undefined }]).entries()) {
+    const rel = rels.find((r) => sh.rid && r.includes(`Id="${sh.rid}"`))?.match(/Target="([^"]+)"/)?.[1];
+    const xml = z.get(rel ? (rel.startsWith('/') ? rel.slice(1) : 'xl/' + rel) : `xl/worksheets/sheet${i + 1}.xml`);
+    if (xml) out.push({ name: sh.name, rows: sheetRows(xml, shared) });
+  }
+  return out;
+}
+
+function sheetRows(xml: string, shared: string[]): string[][] {
   const rows: string[][] = [];
   for (const r of xml.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)) {
     const row: string[] = [];

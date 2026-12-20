@@ -67,6 +67,14 @@ const FR: Record<string, string> = {
   'This product is already planned on this day': 'Ce produit est déjà prévu ce jour-là.', 'This task is already done. Correct its field record instead.': 'Cette tâche est déjà faite. Corrigez plutôt le relevé correspondant.', 'Only tasks approved by the engineer can be completed': 'Seules les tâches approuvées par l’ingénieur peuvent être validées.',
   'Approve the treatment first': 'Approuvez d’abord le traitement.', 'This task changed in the meantime. Reload the page.': 'Cette tâche a changé entre-temps. Rechargez la page.', 'Enter the quantity applied': 'Indiquez la quantité apportée.', 'More affected plants than inspected': 'Plus de plants touchés que de plants inspectés.', 'The quantity cannot be zero': 'La quantité ne peut pas être nulle.', 'The first three stages need at least one day': 'Les trois premiers stades durent au moins un jour.',
   'Code: letters, digits, - and _ only': 'Code : lettres, chiffres, - et _ uniquement.',
+  'The nursery section is not installed yet (migration 20261220000000).': 'La section Pépinière n’est pas encore installée (migration 20261220000000).',
+  'This code is already used': 'Ce code est déjà utilisé.', 'Lot not found': 'Lot introuvable.', 'Campaign not found': 'Campagne introuvable.',
+  'A value is not allowed (check the dates and counts)': 'Valeur refusée (vérifiez les dates et les comptages).',
+  'You can only change what you entered yourself': 'Vous ne pouvez modifier que ce que vous avez saisi vous-même.',
+  'A row cannot move to another lot. Delete it and enter it again.': 'Une ligne ne peut pas changer de lot : supprimez-la et saisissez-la de nouveau.',
+  'Choose an existing crop or create one, not both': 'Choisissez une plantation existante ou créez-en une, pas les deux.',
+  'Use an MP4, MOV or WebM video': 'Utilisez une vidéo MP4, MOV ou WebM.', 'Video larger than 50 MB': 'Vidéo de plus de 50 Mo : filmez moins longtemps ou en 720p.',
+  'The video could not be saved': 'La vidéo n’a pas pu être enregistrée.', 'Videos could not be loaded': 'Les vidéos n’ont pas pu être chargées.',
 };
 const translate = (m: string): string => (lang === 'fr' ? FR[m] ?? FR[m.replace(/^[\w.]+: /, '')] ?? m : m);
 
@@ -137,7 +145,8 @@ export function start(): Promise<App> {
 
 // ── Offline queue ─────────────────────────────────────────────────────────
 const QUEUE = 'agro-queue';
-type Queued = { user: string; record: Record<string, any> };
+/** `entity` is the API path; records when absent (older queued items). */
+type Queued = { user: string; record: Record<string, any>; entity?: string };
 const readQueue = (): Queued[] => { try { return JSON.parse(localStorage.getItem(QUEUE) ?? '[]'); } catch { return []; } };
 function writeQueue(q: Queued[]) { localStorage.setItem(QUEUE, JSON.stringify(q)); showQueue(); }
 function showQueue() {
@@ -147,9 +156,9 @@ function showQueue() {
   el.textContent = L(`${n} relevé(s) en attente d’envoi`, `${n} record(s) waiting to be sent`);
 }
 /** Saves now, or keeps the record on this device until the network returns. */
-export async function saveRecord(record: Record<string, any>, me: Me): Promise<'saved' | 'queued'> {
-  try { await api('records', { method: 'POST', body: record }); return 'saved'; }
-  catch (e) { if (!isNetworkError(e)) throw e; writeQueue([...readQueue(), { user: me.id, record }]); return 'queued'; }
+export async function saveRecord(record: Record<string, any>, me: Me, entity = 'records'): Promise<'saved' | 'queued'> {
+  try { await api(entity, { method: 'POST', body: record }); return 'saved'; }
+  catch (e) { if (!isNetworkError(e)) throw e; writeQueue([...readQueue(), { user: me.id, record, entity }]); return 'queued'; }
 }
 let syncing = false;
 export async function syncQueue(): Promise<void> {
@@ -160,10 +169,11 @@ export async function syncQueue(): Promise<void> {
     const { data: { session } } = await supabase.auth.getSession();
     for (const q of readQueue()) {
       if (q.user !== session?.user.id) continue; // entered by someone else on this device
-      try { await api('records', { method: 'POST', body: q.record }); }
+      try { await api(q.entity ?? 'records', { method: 'POST', body: q.record }); }
       catch (e) {
         if (!(e instanceof ApiError) || e.status >= 500 || e.status === 401) break;
         toast(L('Relevé refusé par le serveur : ', 'Record refused by the server: ') + e.message, false);
+        window.dispatchEvent(new CustomEvent('agro-queue-refused', { detail: { record: q.record, entity: q.entity ?? 'records', message: e.message } }));
         break; // kept on the device, never dropped silently
       }
       writeQueue(readQueue().filter((x) => x.record.client_id !== q.record.client_id));
@@ -253,6 +263,23 @@ export async function uploadPhoto(file: File): Promise<string> {
   const f = new FormData();
   f.append('file', new File([await shrink(file)], 'photo.jpg', { type: 'image/jpeg' }));
   return (await api<{ path: string }>('media', { method: 'POST', body: f })).path;
+}
+/** Sends a video straight to storage (50 MB at most), then has the server check it. */
+export async function uploadVideo(file: File): Promise<string> {
+  if (file.size > 50 * 1024 * 1024) throw new Error(L('Vidéo de plus de 50 Mo : filmez moins longtemps ou en 720p.', 'Video larger than 50 MB: film a shorter clip or in 720p.'));
+  const type = file.type || (/\.mov$/i.test(file.name) ? 'video/quicktime' : /\.webm$/i.test(file.name) ? 'video/webm' : 'video/mp4');
+  const { path, token } = await api<{ path: string; token: string }>('video', { method: 'POST', body: { size: file.size, type } });
+  const { error } = await supabase.storage.from('agronomy-video').uploadToSignedUrl(path, token, file, { contentType: type });
+  if (error) throw new Error(L('La vidéo n’a pas pu être envoyée. Réessayez.', 'The video could not be sent. Try again.'));
+  return (await api<{ path: string }>('video', { method: 'PUT', body: { path } })).path;
+}
+/** Fills every <video data-video="path"> inside an element. */
+export async function loadVideos(root: HTMLElement): Promise<void> {
+  const els = [...root.querySelectorAll<HTMLVideoElement>('video[data-video]:not([src])')], paths = [...new Set(els.map((v) => v.dataset.video!))];
+  for (let i = 0; i < paths.length; i += 40) {
+    const { urls } = await api<{ urls: Record<string, string> }>('video?' + paths.slice(i, i + 40).map((p) => 'p=' + encodeURIComponent(p)).join('&'));
+    els.forEach((v) => { const u = urls[v.dataset.video!]; if (u) v.src = u; });
+  }
 }
 /** Fills every <img data-photo="path"> inside an element. */
 export async function loadPhotos(root: HTMLElement): Promise<void> {

@@ -2,7 +2,7 @@ export const prerender = false;
 
 /**
  * POST /api/agronomy/diagnose
- * Body: { photos: string[] (paths from /api/agronomy/media), crop, plot_id?, symptoms?, lang }
+ * Body: { photos: string[] (paths from /api/agronomy/media), crop, plot_id?, lot_id? (nursery lot), symptoms?, lang }
  * Analyses the photos with Claude, adds the plot's recent readings as
  * context, and stores the result as "pending" until a person reviews it.
  */
@@ -19,7 +19,7 @@ import { DIAGNOSIS_JSON_SCHEMA, DIAGNOSIS_SYSTEM, diagnosisSchema } from '../../
 
 const MODEL = 'claude-opus-5-5';
 const limiter = new RateLimiter(30, 3_600_000, 'agro-diagnose'); // per person per hour
-const input = z.object({ photos: photoPaths.min(1).max(4), crop: z.string().max(40), plot_id: z.guid().nullish().or(z.literal('').transform(() => null)), symptoms: z.string().max(1500).optional(), lang: z.enum(['fr', 'en']).default('fr') });
+const input = z.object({ photos: photoPaths.min(1).max(4), crop: z.string().max(40), plot_id: z.guid().nullish().or(z.literal('').transform(() => null)), lot_id: z.guid().nullish().or(z.literal('').transform(() => null)), symptoms: z.string().max(1500).optional(), lang: z.enum(['fr', 'en']).default('fr') });
 
 export const POST: APIRoute = async ({ request }) => {
   const auth = await requireAgronomy(request, ['data_engineer', 'collector']);
@@ -28,7 +28,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!key) return json({ error: 'Photo diagnosis is not configured (ANTHROPIC_API_KEY is missing on the server).' }, 503);
   const p = input.safeParse(await request.json().catch(() => null));
   if (!p.success) return json({ error: firstIssue(p.error) }, 400);
-  const { photos, plot_id, symptoms, lang } = p.data, crop = cropById(p.data.crop);
+  const { photos, plot_id, lot_id, symptoms, lang } = p.data, crop = cropById(p.data.crop);
   if (!crop) return json({ error: 'Choose the crop' }, 400);
   if (!(await limiter.check(auth.userId))) return json({ error: 'Limit of 30 diagnoses per hour reached. Try again later.' }, 429);
 
@@ -49,6 +49,23 @@ export const POST: APIRoute = async ({ request }) => {
       context.push(`Growing system: ${plot.system}; soil: ${plot.soil ?? 'unknown'}; irrigation: ${plot.irrigation ?? 'unknown'}`);
       if (cyc?.[0]) context.push(`Variety: ${cyc[0].variety ?? 'unknown'}; planted on ${cyc[0].planted_on} (today is ${new Date().toISOString().slice(0, 10)})`);
       if (recs?.length) context.push('Readings of the last 3 weeks:', ...recs.map((r) => `- ${r.recorded_at.slice(0, 10)} ${r.type}: ${JSON.stringify({ ...r.data, ...r.derived })}`));
+    }
+    if (lot_id) {
+      // A nursery lot: seedlings, not field plants. Their age, substrate, feeding and sprays matter most.
+      const { data: lot, error: le } = await auth.supabase.from('agro_nursery_lots').select('*').eq('id', lot_id).maybeSingle();
+      if (le) throw le;
+      if (!lot) return json({ error: 'Lot not found' }, 404);
+      projectId ??= lot.project_id;
+      const today = new Date().toISOString().slice(0, 10), since = new Date(Date.now() - 21 * 86_400_000).toISOString().slice(0, 10);
+      const [{ data: obs }, { data: ins }, { data: trs }] = await Promise.all([
+        auth.supabase.from('agro_nursery_observations').select('observed_on, alive, dead_cumulative, affected, symptoms, height_cm, true_leaves, vigor, root_score, temp_min, temp_max, rh_pct, moisture').eq('lot_id', lot_id).gte('observed_on', since).order('observed_on', { ascending: false }).limit(10),
+        auth.supabase.from('agro_nursery_inputs').select('applied_on, kind, water_l, fertilizers, ph, ec, method').eq('lot_id', lot_id).gte('applied_on', since).order('applied_on', { ascending: false }).limit(15),
+        auth.supabase.from('agro_nursery_treatments').select('treated_on, reason, target, product_name, active_ingredient, category').eq('lot_id', lot_id).order('treated_on', { ascending: false }).limit(10),
+      ]);
+      context.push(`Nursery seedlings (lot ${lot.code}), variety ${lot.variety}, sown on ${lot.sown_on} (today is ${today}); substrate: ${lot.substrate ?? 'unknown'}; container: ${lot.container ?? 'unknown'}; seeds sown ${lot.seeds_sown}, germinated ${lot.germinated ?? 'not counted'}`);
+      if (obs?.length) context.push('Nursery observations of the last 3 weeks:', ...obs.map((o) => `- ${JSON.stringify(o)}`));
+      if (ins?.length) context.push('Water and fertilizer of the last 3 weeks:', ...ins.map((i) => `- ${JSON.stringify(i)}`));
+      if (trs?.length) context.push('Crop protection treatments:', ...trs.map((t) => `- ${JSON.stringify(t)}`));
     }
     if (symptoms?.trim()) context.push(`Field remarks: ${symptoms.trim()}`);
 
@@ -71,7 +88,7 @@ export const POST: APIRoute = async ({ request }) => {
     if (!result.success) { console.error('[agronomy diagnose] unexpected answer', firstIssue(result.error)); return json({ error: 'The analysis gave an unreadable answer. Try again.' }, 502); }
 
     const { data: row, error } = await auth.supabase.from('agro_diagnoses').insert({
-      project_id: projectId, plot_id: plot_id ?? null, crop: crop.id, symptoms: symptoms?.trim() || null, photos, result: result.data, model: MODEL, created_by: auth.userId, updated_by: auth.userId,
+      project_id: projectId, plot_id: plot_id ?? null, ...(lot_id ? { lot_id } : {}), crop: crop.id, symptoms: symptoms?.trim() || null, photos, result: result.data, model: MODEL, created_by: auth.userId, updated_by: auth.userId,
     }).select().single();
     if (error) throw error;
     return json({ row }, 201);

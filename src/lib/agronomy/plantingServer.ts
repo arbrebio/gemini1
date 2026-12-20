@@ -4,6 +4,7 @@ import { addDays, checkTreatment, fertilizerMix, labelDose, quantity, type Messa
 import { nasaDaily, nasaNormals, normalsKey, type NasaDay } from './nasa';
 import { BALANCE_DAYS, dayNumber, nutrientNeed, setup, stageOn, waterNeed, type Context, type FieldRecord, type PlanSettings } from './planting';
 import { ELEMENTS, type Amounts } from './uptake';
+import { nurseryUse } from './nurseryServer';
 
 export interface Cycle { id: string; plot_id: string; crop: string; variety: string | null; planted_on: string; ended_on: string | null; density_m2: number | null; target_yield: number | null; notes: string | null; plan: PlanSettings | null }
 export interface Plot { id: string; project_id: string; code: string; name: string; system: string; area_m2: number | null; lat: number | null; lon: number | null; soil: string | null; irrigation: string | null }
@@ -47,6 +48,8 @@ export async function loadCycle(supabase: SupabaseClient, cycleId: string, day: 
   const stock = new Map<string, number>();
   moves.forEach((m) => stock.set(m.product_id, (stock.get(m.product_id) ?? 0) + m.quantity));
   used.forEach((t) => { if (t.product_id && stock.has(t.product_id)) stock.set(t.product_id, stock.get(t.product_id)! - (t.done_quantity ?? 0)); });
+  // What the project's nursery used leaves the same stock.
+  (await nurseryUse(supabase, plot.project_id, new Map(products.map((p) => [p.id, p])))).forEach((q, id) => { if (stock.has(id)) stock.set(id, stock.get(id)! - q); });
 
   let days: NasaDay[] = [], weatherOk = true;
   if (plot.lat != null && plot.lon != null) {
