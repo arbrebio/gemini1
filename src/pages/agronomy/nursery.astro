@@ -1,0 +1,22 @@
+---
+import AgroLayout from "../../layouts/AgroLayout.astro";
+import T from "../../components/agronomy/T.astro";
+const tabs = [["lots", "Lots", "Lots"], ["lot", "Fiche du lot", "Lot sheet"], ["plan", "Planificateur de semis", "Sowing planner"], ["compare", "Comparaison", "Comparison"], ["data", "Import / export Excel", "Excel import / export"], ["guide", "Dictionnaire des variables", "Variable dictionary"]];
+---
+<AgroLayout fr="Pépinière" en="Nursery">
+  <div class="no-print flex flex-wrap items-end gap-3 mb-4">
+    <div class="flex-1 min-w-[200px] max-w-sm"><label class="label" for="nu-campaign"><T fr="Campagne" en="Campaign" /></label><select id="nu-campaign" class="input"></select></div>
+    <div><label class="label" for="nu-status"><T fr="Lots" en="Lots" /></label><select id="nu-status" class="input"></select></div>
+    <div class="flex-1 min-w-[160px] max-w-xs"><label class="label" for="nu-search"><T fr="Rechercher" en="Search" /></label><input id="nu-search" class="input" type="search" autocomplete="off" /></div>
+    <button id="nu-new-campaign" data-role="data_engineer" class="btn-2"><i class="fas fa-folder-plus"></i><T fr="Nouvelle campagne" en="New campaign" /></button>
+    <button id="nu-new-lot" data-role="data_engineer collector" class="btn"><i class="fas fa-seedling"></i><T fr="Nouveau semis" en="New sowing" /></button>
+  </div>
+  <div id="nu-empty" class="hidden card p-10 text-center text-gray-700"></div>
+  <div id="nu-main" class="hidden">
+    <div class="no-print flex gap-1 overflow-x-auto mb-5" role="tablist">
+      {tabs.map(([id, fr, en], i) => <button class:list={["tab", id === "lot" && "hidden"]} role="tab" data-tab={id} aria-selected={i === 0 ? "true" : "false"}><T fr={fr} en={en} /></button>)}
+    </div>
+    {tabs.map(([id], i) => <div id={`tab-${id}`} class:list={["space-y-6", i > 0 && "hidden"]}></div>)}
+  </div>
+</AgroLayout>
+<script>import "../../scripts/agronomy/nursery";</script>
