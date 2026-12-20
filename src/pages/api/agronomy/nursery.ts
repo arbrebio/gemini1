@@ -124,7 +124,7 @@ async function save(auth: Auth, kind: Kind, input: Record<string, any>, current:
   const p = NURSERY[kind].safeParse(input);
   if (!p.success) return json({ error: firstIssue(p.error) }, 400);
   const v: Record<string, any> = { ...p.data }, db = auth.supabase, today = todayIso();
-  let warnings: Message[] = [], prefix: string | null = null, createCycle = false;
+  let warnings: Message[] = [], prefix: string | null = null, createCycle = false, plotArea: number | null = null;
 
   if (!current && 'client_id' in v) {
     const { data: dup, error } = await db.from(TABLE[kind]).select('*').eq('client_id', v.client_id).maybeSingle();
@@ -202,9 +202,10 @@ async function save(auth: Auth, kind: Kind, input: Record<string, any>, current:
       if (createCycle && v.cycle_id) return json({ error: 'Choose an existing crop or create one, not both' }, 400);
       if (v.transplanted_on < lot!.sown_on) errors.push({ fr: 'La date de repiquage précède le semis.', en: 'The transplanting date is before sowing.' });
       if (v.transplanted_on > today) errors.push({ fr: 'La date de repiquage est dans le futur.', en: 'The transplanting date is in the future.' });
-      const { data: plot, error } = await db.from('agro_plots').select('id').eq('id', v.plot_id).maybeSingle();
+      const { data: plot, error } = await db.from('agro_plots').select('id, area_m2').eq('id', v.plot_id).maybeSingle();
       if (error) throw error;
       if (!plot) errors.push({ fr: 'Parcelle introuvable.', en: 'Plot not found.' });
+      plotArea = plot?.area_m2 ?? null;
       if (v.cycle_id) {
         const { data: cyc, error: ye } = await db.from('agro_cycles').select('plot_id, crop').eq('id', v.cycle_id).maybeSingle();
         if (ye) throw ye;
@@ -221,7 +222,7 @@ async function save(auth: Auth, kind: Kind, input: Record<string, any>, current:
 
   // New crop cycle on the plot, planted on the transplanting day.
   if (createCycle) {
-    const { data: cyc, error } = await db.from('agro_cycles').insert({ plot_id: v.plot_id, crop: lot!.crop, variety: lot!.variety, planted_on: v.transplanted_on, notes: `Plants du lot de pépinière ${lot!.code}`, created_by: auth.userId, updated_by: auth.userId }).select('id').single();
+    const { data: cyc, error } = await db.from('agro_cycles').insert({ plot_id: v.plot_id, crop: lot!.crop, variety: lot!.variety, planted_on: v.transplanted_on, notes: `Plants du lot de pépinière ${lot!.code}`, plan: { plant_count: v.plants }, density_m2: plotArea ? Number((v.plants / plotArea).toFixed(5)) : null, created_by: auth.userId, updated_by: auth.userId }).select('id').single();
     if (error) throw error;
     v.cycle_id = cyc.id;
     await recalculatePlot(db, v.plot_id, auth.userId);

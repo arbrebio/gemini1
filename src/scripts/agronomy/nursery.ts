@@ -651,6 +651,20 @@ async function runImport(btn: HTMLButtonElement) {
       step();
     }
     const lotId = (code: string) => codes.get(code.toUpperCase())?.id;
+    // Rows already in the platform (entered in the app or imported before) are not added twice,
+    // so importing an export again changes nothing.
+    const have = (await api<Overview>('nursery?full=1')).rows!, num = (x: unknown) => (x == null || x === '' ? '' : String(Number(x)));
+    const sig = {
+      observation: (lot: string, o: any) => [lot, o.observed_on, num(o.alive), num(o.dead_cumulative)].join('|'),
+      input: (lot: string, i: any) => [lot, i.applied_on, i.kind ?? i.input_kind, num(i.water_l), (i.fertilizers ?? []).map((f: any) => `${String(f.name).trim().toLowerCase()}:${num(f.quantity)}${f.unit}`).sort().join(',')].join('|'),
+      treatment: (lot: string, t: any) => [lot, t.treated_on, String(t.product_name).trim().toLowerCase(), num(t.dose)].join('|'),
+    } as const;
+    const existing = new Set([
+      ...have.observations.map((o) => `observation#${sig.observation(o.lot_id, o)}`),
+      ...have.inputs.map((i) => `input#${sig.input(i.lot_id, i)}`),
+      ...have.treatments.map((t) => `treatment#${sig.treatment(t.lot_id, t)}`),
+    ]);
+    const treatmentCodes = new Set(have.treatments.map((t) => String(t.code).toUpperCase()));
     const rows: [string, string, Record<string, any>][] = [
       ...p.observations.map((o): [string, string, Record<string, any>] => ['observation', o.lot, { ...o, client_id: `xls:obs:${o.key}` }]),
       ...p.inputs.map(({ kind: input_kind, ...i }): [string, string, Record<string, any>] => ['input', i.lot, { ...i, input_kind, client_id: `xls:in:${i.key}` }]),
@@ -660,6 +674,8 @@ async function runImport(btn: HTMLButtonElement) {
       const id = lotId(code);
       try {
         if (!id) throw new Error(L('lot inconnu', 'unknown lot'));
+        const k = kind as keyof typeof sig;
+        if (existing.has(`${k}#${sig[k](id, row)}`) || (k === 'treatment' && row.code && treatmentCodes.has(String(row.code).toUpperCase()))) { skipped++; step(); continue; }
         const { key: _k, lot: _l, ...body } = row;
         const r = await api<{ duplicate?: boolean }>('nursery', { method: 'POST', body: { ...body, kind, lot_id: id } });
         if (r.duplicate) skipped++; else done++;
